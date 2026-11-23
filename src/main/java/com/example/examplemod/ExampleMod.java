@@ -17,6 +17,9 @@ import com.example.examplemod.rootimpact.repair.RepairCountComponent;
 import com.example.examplemod.rootimpact.repair.RepairHandler;
 import com.example.examplemod.rootimpact.tagri.TagRiComponent;
 import com.example.examplemod.rootimpact.tagri.TagRiHandler;
+import com.example.examplemod.rootimpact.tagri.TotemUsesComponent;
+import com.example.examplemod.rootimpact.tagri.EvokerTotemDropHandler;
+import com.example.examplemod.rootimpact.tagri.TagRiModMenu;
 import com.example.examplemod.rootimpact.trade.TradeFilter;
 import com.example.examplemod.rootimpact.trade.TradeManager;
 import com.example.examplemod.rootimpact.vanish.VanishHandler;
@@ -91,6 +94,14 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new TagRiHandler());
         LOGGER.info("Root Impact: TagRiHandler зарегистрирован.");
 
+        LOGGER.info("Root Impact: регистрация ModMenu для TagRi...");
+        TagRiModMenu.register();
+        LOGGER.info("Root Impact: ModMenu для TagRi зарегистрирован.");
+
+        LOGGER.info("Root Impact: регистрация EvokerTotemDropHandler...");
+        NeoForge.EVENT_BUS.register(new EvokerTotemDropHandler());
+        LOGGER.info("Root Impact: EvokerTotemDropHandler зарегистрирован.");
+
         // Регистрируем Data Components/reggistry на шине событий мода
         LOGGER.info("Root Impact: регистрация RepairCountComponent...");
         RepairCountComponent.register(modEventBus);
@@ -107,6 +118,10 @@ public class ExampleMod {
         LOGGER.info("Root Impact: регистрация TagRiComponent...");
         TagRiComponent.register(modEventBus);
         LOGGER.info("Root Impact: TagRiComponent зарегистрирован.");
+
+        LOGGER.info("Root Impact: регистрация TotemUsesComponent...");
+        TotemUsesComponent.register(modEventBus);
+        LOGGER.info("Root Impact: TotemUsesComponent зарегистрирован.");
 
         LOGGER.info("Root Impact: регистрация FoodItems...");
         FoodItems.register(modEventBus);

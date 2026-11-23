@@ -525,3 +525,43 @@ Vanish — **не** обычная невидимость. Для каждого
 BlockBehaviour$BlockStateBase`), а коэффициент ×2 задан напрямую (пропуск половины
 random-tick'ов), это подтверждено и байткодом собранного класса (`iconst_2; nextInt`).
 
+
+## Система тегов предметов `/tagri` (TagRi)
+
+### Реализация
+
+- `src/main/java/com/example/examplemod/rootimpact/tagri/TagRiTags.java` — константы тегов
+  (`deathdrop`, `gentle5`, `gentle3`, `gentle1`), строки lore и маппинг «тег → ресурс срабатываний».
+- `src/main/java/com/example/examplemod/rootimpact/tagri/TagRiComponent.java` — Data Component
+  `tag_ri` (набор тегов + счётчик `gentleUses`). Сериализация через `CODEC` (NBT/мир) и
+  `STREAM_CODEC` (сеть), поэтому теги сохраняются при переносе между слотами/контейнерами,
+  разделении/слиянии стаков и перезапуске сервера. `equals` учитывает теги и ресурс,
+  поэтому предметы с разными тегами не стакаются.
+- `src/main/java/com/example/examplemod/rootimpact/tagri/TagRiCommands.java` — команда
+  `/tagri` (только для OP, permission 2): установка/снятие тегов на предмет в руке.
+- `src/main/java/com/example/examplemod/rootimpact/tagri/TagRiHandler.java` — обработчик событий:
+  - `LivingDamageEvent.Post` — при реально применённом уроне тратится 1 ресурс gentle;
+    при исчерпании предмет ломается (звук + удаление), иначе обновляется `gentleUses`;
+  - `LivingDeathEvent` → `dropDeathdropItems(ServerPlayer)` — предметы с тегом `deathdrop`
+    выпадают на землю и убираются из инвентаря, чтобы ванильный `dropAllLoot()` их не дублировал;
+    метод вынесен отдельно для будущего использования системой призраков;
+  - `ItemTooltipEvent` — строки lore для каждого тега;
+  - `ItemStackedOnOtherEvent` — при попытке слить стаки с разными gentle-тегами событие
+    отменяется (`setCanceled(true)`; в NeoForge 21.1 у события нет `setResult(Result)`);
+    при совместимом слиянии теги объединяются без дублей, ресурс берётся максимальный;
+  - `RegisterCommandsEvent` — регистрация `/tagri`.
+- `src/main/java/com/example/examplemod/ExampleMod.java` — `TagRiComponent.register(modEventBus)`
+  (шина мода) и `NeoForge.EVENT_BUS.register(new TagRiHandler())` (игровая шина).
+
+### Примечание по API
+
+`net.neoforged.neoforge.common.util.Result` в NeoForge 21.1 не существует;
+запрет слияния стаков в `ItemStackedOnOtherEvent` выполняется через отмену события
+(`ICancellableEvent#setCanceled(true)`).
+
+### Сборка
+
+`gradlew compileJava` — BUILD SUCCESSFUL (файл `TagRiHandler.java` переписан начисто после
+повреждения; проблема была в BOM/усечении при записи через PowerShell/Python — файл пересоздан
+через редактор двумя частями, кодировка чистая UTF-8 без BOM).
+

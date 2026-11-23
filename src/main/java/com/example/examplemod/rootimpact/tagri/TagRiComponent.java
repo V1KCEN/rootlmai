@@ -46,7 +46,8 @@ public class TagRiComponent {
                     Codec.STRING.listOf()
                             .fieldOf("tags")
                             .forGetter(comp -> new ArrayList<>(comp.tags)),
-                    Codec.INT.fieldOf("gentle_uses").forGetter(TagRiComponent::gentleUses)
+                    Codec.INT.fieldOf("gentle_uses").forGetter(TagRiComponent::gentleUses),
+                    Codec.INT.fieldOf("gentle_max").forGetter(TagRiComponent::gentleMax)
             ).apply(instance, TagRiComponent::new)
     );
 
@@ -58,6 +59,7 @@ public class TagRiComponent {
                     buf.writeUtf(tag);
                 }
                 buf.writeVarInt(component.gentleUses);
+                buf.writeVarInt(component.gentleMax);
             },
             buf -> {
                 int tagCount = buf.readVarInt();
@@ -66,7 +68,8 @@ public class TagRiComponent {
                     tags.add(buf.readUtf(Short.MAX_VALUE));
                 }
                 int gentleUses = buf.readVarInt();
-                return new TagRiComponent(new ArrayList<>(tags), gentleUses);
+                int gentleMax = buf.readVarInt();
+                return new TagRiComponent(new ArrayList<>(tags), gentleUses, gentleMax);
             }
     );
 
@@ -81,16 +84,36 @@ public class TagRiComponent {
 
     private final Set<String> tags;
     private final int gentleUses;
+    private final int gentleMax;
 
     /**
      * Создаёт новый компонент тегов.
      *
      * @param tags      список тегов (не-null, копируется во множество)
      * @param gentleUses оставшийся ресурс gentle (0 если gentle-тег не установлен)
+     * @param gentleMax   максимальный ресурс gentle (0 если gentle-тег не установлен)
      */
-    public TagRiComponent(List<String> tags, int gentleUses) {
+    public TagRiComponent(List<String> tags, int gentleUses, int gentleMax) {
         this.tags = tags != null ? Set.copyOf(tags) : Set.of();
         this.gentleUses = gentleUses;
+        this.gentleMax = gentleMax;
+    }
+
+    /**
+     * Создаёт новый компонент тегов с автоматическим определением gentleMax по тегу.
+     *
+     * @param tags      список тегов (не-null, копируется во множество)
+     * @param gentleUses оставшийся ресурс gentle
+     */
+    public TagRiComponent(List<String> tags, int gentleUses) {
+        this(tags, gentleUses, computeGentleMax(tags));
+    }
+
+    private static int computeGentleMax(Set<String> tags) {
+        if (tags.contains(TagRiTags.GENTLE_5)) return 5;
+        if (tags.contains(TagRiTags.GENTLE_3)) return 3;
+        if (tags.contains(TagRiTags.GENTLE_1)) return 1;
+        return 0;
     }
 
     /** {@return неизменяемый набор тегов предмета} */
@@ -101,6 +124,11 @@ public class TagRiComponent {
     /** {@return оставшийся ресурс gentle (количество срабатываний)} */
     public int gentleUses() {
         return gentleUses;
+    }
+
+    /** {@return максимальный ресурс gentle} */
+    public int gentleMax() {
+        return gentleMax;
     }
 
     /** {@return true, если предмет имеет указанный тег} */
@@ -119,17 +147,17 @@ public class TagRiComponent {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof TagRiComponent that)) return false;
-        return gentleUses == that.gentleUses && Objects.equals(tags, that.tags);
+        return gentleUses == that.gentleUses && gentleMax == that.gentleMax && Objects.equals(tags, that.tags);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(tags, gentleUses);
+        return Objects.hash(tags, gentleUses, gentleMax);
     }
 
     @Override
     public String toString() {
-        return "TagRiComponent{tags=" + tags + ", gentleUses=" + gentleUses + "}";
+        return "TagRiComponent{tags=" + tags + ", gentleUses=" + gentleUses + ", gentleMax=" + gentleMax + "}";
     }
 
     /**

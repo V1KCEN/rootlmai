@@ -63,5 +63,27 @@ public class RootImpactConfig {
             .comment("Бонус к максимальному здоровью ограниченного игрока в Creative (по умолчанию 30.0, т.е. 50 HP = 25 сердец)")
             .defineInRange("creativeLimitBonusHealth", 30.0, 0.0, 1024.0);
 
+    // TagRi gentle config
+    public static final ModConfigSpec.IntValue GENTLE_DEFAULT_USES = BUILDER
+            .comment(TranslationKey.GENTLE_DEFAULT_USES.getTranslationKey() + " = количество использований по умолчанию для gentle-тегов (по умолчанию 3)")
+            .defineInRange("gentleDefaultUses", 3, 1, 100);
+
+    public static final ModConfigSpec.BooleanValue GENTLE_ENABLE_DEATH_DROP = BUILDER
+            .comment(TranslationKey.GENTLE_DEATH_DROP_ENABLE.getTranslationKey() + " = разрешить выпад deathdrop при смерти (по умолчанию true)")
+            .defineInRange("gentleEnableDeathDrop", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** Translation keys for config options */
+    public static class TranslationKey {
+        private final String key;
+
+        TranslationKey(String key) {
+            this.key = key;
+        }
+
+        public String getTranslationKey() {
+            return "rootimpact." + key;
+        }
+    }
 }
