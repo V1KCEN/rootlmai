@@ -64,7 +64,9 @@ public class VanishHandler {
     public void onLivingChangeTarget(LivingChangeTargetEvent event) {
         LivingEntity newTarget = event.getNewAboutToBeSetTarget();
         if (!(newTarget instanceof ServerPlayer player)) return;
-        if (!VanishState.get().isVanished(player.getUUID())) return;
+        // Скрытые игроки и призраки Limited Lives (если включено игнорирование мобами) — не цель для мобов
+        if (!VanishState.get().isVanished(player.getUUID())
+                && !com.example.examplemod.rootimpact.lives.LivesState.isGhostIgnoredByMobs(player.getUUID())) return;
 
         event.setCanceled(true);
     }
@@ -81,7 +83,8 @@ public class VanishHandler {
     public void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         VanishState state = VanishState.get();
-        if (!state.isVanished(player.getUUID())) return;
+        if (!state.isVanished(player.getUUID())
+                && !com.example.examplemod.rootimpact.lives.LivesState.isGhostIgnoredByMobs(player.getUUID())) return;
         if (player.tickCount % 5 != 0) return;   // 4 раза в секунду достаточно
 
         Collection<Mob> mobs = player.level().getEntitiesOfClass(Mob.class,

@@ -1,88 +1,43 @@
 package com.example.examplemod.rootimpact.tagri;
 
-import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.common.CommonHooks;
-
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.Random;
 
 /**
- * Обработчик дропа тотема от эвокера.
+ * Дроп тотема бессмертия с призывателя ({@code minecraft:evoker}, класс {@link Evoker} — тот же моб,
+ * что обрабатывала прежняя версия этого обработчика; другие мобы не затрагиваются).
  * <p>
- * Убирает гарантированный выпад тотема из ванильного лута эвокера.
- * Добавляет свой шанс выпадения: 3% базовый + 2% за уровень Looting (I = 5%, II = 7%, III = 9%).
- * Если тотем выпадает, он получает компонент {@link TotemUsesComponent} с 3 использованиями.
+ * Шанс выпадения — ровно {@link #DROP_CHANCE} (5%), один бросок за убийство, Добыча (Looting) не влияет.
+ * Ванильный тотем из лута удаляется (в ванили он падает всегда), поэтому вероятности не складываются.
+ * Выпавший тотем имеет {@link TotemUsesComponent#DEFAULT_USES} использования.
+ * Если в мире отключён {@code doMobLoot}, ничего не выпадает.
  */
 public class EvokerTotemDropHandler {
 
-    private static final Random RANDOM = new Random();
-
-    /** Базовый шанс выпадения тотема (3%) */
-    private static final float BASE_CHANCE = 0.03f;
-
-    /** Дополнительный шанс за уровень Looting (2%) */
-    private static final float LOOTING_BONUS = 0.02f;
+    /** Вероятность выпадения тотема с призывателя. */
+    public static final float DROP_CHANCE = 0.05F;
 
     @SubscribeEvent
     public void onLivingDrops(LivingDropsEvent event) {
-        LivingEntity entity = event.getEntity();
+        if (!(event.getEntity() instanceof Evoker evoker)) return;
 
-        // Только для эвокеров
-        if (!(entity instanceof Evoker)) return;
+        // Ванильный (гарантированный) тотем удаляем всегда: ровно один бросок — наш
+        event.getDrops().removeIf(drop -> drop.getItem().is(Items.TOTEM_OF_UNDYING));
 
-        DamageSource source = event.getSource();
+        if (!evoker.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+        if (evoker.getRandom().nextFloat() >= DROP_CHANCE) return;
 
-        // Получаем уровень Looting от инструмента убийцы
-        int lootingLevel = 0;
-        if (source.getEntity() instanceof LivingEntity killer) {
-            ItemStack tool = killer.getMainHandItem();
-            lootingLevel = CommonHooks.getLootingLevel(tool, entity, source);
-        }
+        ItemStack totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+        totem.set(TotemUsesComponent.TOTEM_USES.get(), new TotemUsesComponent(TotemUsesComponent.DEFAULT_USES));
 
-        // Удаляем гарантированный тотем из ванильного дропа
-        removeVanillaTotem(event.getDrops());
-
-        // Рассчитываем шанс выпадения
-        float chance = BASE_CHANCE + LOOTING_BONUS * lootingLevel;
-
-        // Ролл на выпадение
-        if (RANDOM.nextFloat() < chance) {
-            // Создаем тотем с компонентом использований
-            ItemStack totem = new ItemStack(Items.TOTEM_OF_UNDYING);
-            totem.set(TotemUsesComponent.TOTEM_USES.get(), new TotemUsesComponent(TotemUsesComponent.DEFAULT_USES));
-
-            // Спавним тотем как ItemEntity
-            ItemEntity itemEntity = new ItemEntity(
-                    entity.level(),
-                    entity.getX(),
-                    entity.getY() + 0.5,
-                    entity.getZ(),
-                    totem
-            );
-            itemEntity.setDefaultPickUpDelay();
-            event.getDrops().add(itemEntity);
-        }
-    }
-
-    /**
-     * Удаляет ванильный тотем бессмертия из списка дропа.
-     * Ванильный лут эвокера гарантирует 1 тотем, мы его убираем.
-     */
-    private void removeVanillaTotem(Collection<ItemEntity> drops) {
-        Iterator<ItemEntity> iterator = drops.iterator();
-        while (iterator.hasNext()) {
-            ItemEntity itemEntity = iterator.next();
-            if (itemEntity.getItem().is(Items.TOTEM_OF_UNDYING)) {
-                iterator.remove();
-            }
-        }
+        ItemEntity itemEntity = new ItemEntity(
+                evoker.level(), evoker.getX(), evoker.getY() + 0.5, evoker.getZ(), totem);
+        itemEntity.setDefaultPickUpDelay();
+        event.getDrops().add(itemEntity);
     }
 }

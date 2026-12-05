@@ -49,8 +49,8 @@ public class WeightHudOverlay {
         if (player == null) return;
         if (mc.options.hideGui) return;
 
-        double currentWeight = PlayerWeightHandler.getCachedWeight(player);
-        double maxWeight = RootImpactConfig.MAX_WEIGHT.getAsDouble();
+        double currentWeight = PlayerWeightHandler.getClientWeight(player);
+        double maxWeight = WeightLimits.getMaxWeight(player);
         double ratio = currentWeight / maxWeight;
 
         int color = getColorForRatio(ratio);
@@ -87,10 +87,11 @@ public class WeightHudOverlay {
      * @return цвет в формате ARGB
      */
     private static int getColorForRatio(double ratio) {
-        if (ratio <= 0.40) return TEXT_COLOR_GREEN;
-        if (ratio <= 0.65) return TEXT_COLOR_YELLOW;
-        if (ratio <= 0.80) return TEXT_COLOR_ORANGE;
-        if (ratio <= 0.95) return TEXT_COLOR_RED;
+        // Цвета соответствуют ступеням штрафов; пороги берутся из конфига (как и в WeightPenaltySystem)
+        if (ratio < RootImpactConfig.THRESHOLD_SPRINT.getAsDouble()) return TEXT_COLOR_GREEN;
+        if (ratio < RootImpactConfig.THRESHOLD_SLOWNESS_1.getAsDouble()) return TEXT_COLOR_YELLOW;
+        if (ratio < RootImpactConfig.THRESHOLD_SLOWNESS_2.getAsDouble()) return TEXT_COLOR_ORANGE;
+        if (ratio < RootImpactConfig.THRESHOLD_SLOWNESS_3.getAsDouble()) return TEXT_COLOR_RED;
         return TEXT_COLOR_DARK_RED;
     }
 }

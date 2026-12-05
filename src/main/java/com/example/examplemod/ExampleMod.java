@@ -19,7 +19,6 @@ import com.example.examplemod.rootimpact.tagri.TagRiComponent;
 import com.example.examplemod.rootimpact.tagri.TagRiHandler;
 import com.example.examplemod.rootimpact.tagri.TotemUsesComponent;
 import com.example.examplemod.rootimpact.tagri.EvokerTotemDropHandler;
-import com.example.examplemod.rootimpact.tagri.TagRiModMenu;
 import com.example.examplemod.rootimpact.trade.TradeFilter;
 import com.example.examplemod.rootimpact.trade.TradeManager;
 import com.example.examplemod.rootimpact.vanish.VanishHandler;
@@ -60,6 +59,21 @@ public class ExampleMod {
 
         LOGGER.info("Root Impact: регистрация CombatModifierHandler...");
         NeoForge.EVENT_BUS.register(new CombatModifierHandler());
+        // Сет джагернаута (незеритовая броня): тяжёлая, но очень защищённая
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.JuggernautArmorHandler());
+        // Фильтр лута: железо/алмаз/незерит-снаряжение не выпадает из сундуков и мобов
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.loot.LootRestrictionHandler());
+        // Трезубец: единственный источник — утопленник, 1%
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.loot.DrownedTridentHandler());
+        // Комплектные бонусы брони (3/4, 4/4) и групповой бонус одинаковой экипировки (M4)
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.armor.ArmorSetBonusHandler());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.armor.GroupUnityHandler());
+        // Копирование данных игрока при возрождении (перезарядка алмазного комплекта, режим игры по тегу)
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.PlayerDataKeys());
+        // Тег «creative»: ограниченный креатив, пока предмет в инвентаре
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.tagri.TagRiCreativeHandler());
+        // Размер стака тыквенного пирога и прочность золотой брони (компоненты предметов по умолчанию)
+        modEventBus.addListener(com.example.examplemod.rootimpact.ItemTweaks::onModifyDefaultComponents);
         LOGGER.info("Root Impact: CombatModifierHandler зарегистрирован.");
 
         LOGGER.info("Root Impact: регистрация RepairHandler...");
@@ -94,10 +108,6 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new TagRiHandler());
         LOGGER.info("Root Impact: TagRiHandler зарегистрирован.");
 
-        LOGGER.info("Root Impact: регистрация ModMenu для TagRi...");
-        TagRiModMenu.register();
-        LOGGER.info("Root Impact: ModMenu для TagRi зарегистрирован.");
-
         LOGGER.info("Root Impact: регистрация EvokerTotemDropHandler...");
         NeoForge.EVENT_BUS.register(new EvokerTotemDropHandler());
         LOGGER.info("Root Impact: EvokerTotemDropHandler зарегистрирован.");
@@ -125,11 +135,27 @@ public class ExampleMod {
 
         LOGGER.info("Root Impact: регистрация FoodItems...");
         FoodItems.register(modEventBus);
+        // Shattered Bedrock и Corrosion Ointment
+        com.example.examplemod.rootimpact.content.ModContent.register(modEventBus);
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.content.CorrosionHandler());
+        // Порошки разведки и криминалистики: следы, журнал взаимодействий, облака разоблачения
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.forensics.PlayerTrails());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.forensics.InteractionLogHandler());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.content.RevelationClouds());
+        // Limited Lives (жизни, призрак, команды /livesri) и переход Limited Creative -> Survival при 1 HP
+        // Выпадение доли минералов при смерти (между Deathdrop и Limited Lives)
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.MineralDeathDropHandler());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.lives.LivesHandler());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.lives.GhostHandler());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.creative.CreativeLimitHealthGuard());
+        // Serializer глобального модификатора лута (фильтр железа/алмаза/незерита)
+        com.example.examplemod.rootimpact.loot.LootRestrictionHandler.register(modEventBus);
         LOGGER.info("Root Impact: FoodItems зарегистрирован.");
 
         // Регистрируем конфиг Root Impact
         LOGGER.info("Root Impact: регистрация конфига...");
-        modContainer.registerConfig(ModConfig.Type.COMMON, RootImpactConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, RootImpactConfig.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, RootImpactConfig.CLIENT_SPEC);
         LOGGER.info("Root Impact: конфиг зарегистрирован.");
 
         LOGGER.info("Root Impact: конструктор мода — инициализация завершена.");
@@ -160,9 +186,13 @@ public class ExampleMod {
         LOGGER.info("Root Impact: реестр сроков хранения еды инициализирован.");
 
         // Применяем правила торговли к жителям
-        LOGGER.info("Root Impact: применение правил торговли...");
-        TradeFilter.apply();
-        LOGGER.info("Root Impact: правила торговли применены.");
+        // commonSetup идёт параллельно с другими модами, а VillagerTrades.TRADES — общая статическая карта.
+        event.enqueueWork(() -> {
+            com.example.examplemod.rootimpact.food.FoodSpoilageRegistry.auditAllFoods();
+            LOGGER.info("Root Impact: применение правил торговли...");
+            TradeFilter.apply();
+            LOGGER.info("Root Impact: правила торговли применены.");
+        });
 
         LOGGER.info("Root Impact: commonSetup — завершён.");
     }

@@ -11,7 +11,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.ItemStackedOnOtherEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
@@ -44,10 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * createdGameTime + shelfLife) весь стак заменяется на Rotten Food (количество
  * сохраняется), timestamp с Rotten Food удаляется (не портится повторно).
  * <p>
- * MERGE: при фактическом объединении двух одинаковых пищевых ItemStack
- * (через {@link ItemStackedOnOtherEvent}) итоговый стак наследует САМОЕ СТАРОЕ
- * значение created_game_time. Никакой глобальной синхронизации таймеров
- * одинаковых предметов в инвентаре НЕТ — только при реальном объединении.
+ * Объединение стаков: выполняется ванильной логикой и только для стаков с одинаковым created_game_time.
+ * Прежний «MERGE по самому старому времени» удалён: он менял время порчи у уже лежащих в слоте предметов.
  * <p>
  * Холодные биомы: в биомах с базовой температурой <= 0.0 (снежные/ледяные)
  * эффективный срок хранения умножается на 3 (скорость порчи ×0.33).
@@ -66,6 +63,13 @@ public class FoodSpoilageManager {
 
     /** Порог температуры (включительно) для холодного биома */
     private static final float COLD_BIOME_TEMP_THRESHOLD = 0.0F;
+
+    /**
+     * Окно (в тиках) округления времени создания: 1200 тиков = 1 минута (<= 2.5% самого короткого срока хранения).
+     * Стаки с РАЗНЫМ временем создания никогда не объединяются (ванильное поведение сравнения компонентов),
+     * поэтому данные о порче не смешиваются, не «омолаживаются» и не «старятся».
+     */
+    private static final long STACK_BUCKET_TICKS = 1200L;
 
     /** Счётчик тиков для каждого игрока */
     private final Map<UUID, Integer> tickCounters = new ConcurrentHashMap<>();
@@ -131,43 +135,6 @@ public class FoodSpoilageManager {
                     player.level().getGameTime(),
                     stack.getOrDefault(FoodSpoilageData.CREATED_GAME_TIME.get(), -1L),
                     getEffectiveShelfFor(player, stack.getItem())
-            );
-        }
-    }
-
-    /**
-     * MERGE: при фактическом объединении двух одинаковых пищевых ItemStack
-     * итоговый стак наследует САМОЕ СТАРОЕ created_game_time.
-     * <p>
-     * Срабатывает при клике предметом на другой в слоте (инвентарь/контейнер).
-     * Если оба стака — одна и та же еда и оба имеют created_game_time,
-     * то в слот записывается минимальное (старое) значение.
-     */
-    @SubscribeEvent
-    public void onItemStackedOnOther(ItemStackedOnOtherEvent event) {
-        Player player = event.getPlayer();
-        if (player == null || player.level().isClientSide) return;
-
-        ItemStack carried = event.getCarriedItem();
-        ItemStack stackedOn = event.getStackedOnItem();
-
-        if (carried.isEmpty() || stackedOn.isEmpty()) return;
-        if (carried.getItem() != stackedOn.getItem()) return;
-        if (!FoodSpoilageRegistry.isPerishable(carried.getItem())) return;
-
-        Long carriedCreated = carried.get(FoodSpoilageData.CREATED_GAME_TIME.get());
-        Long stackedOnCreated = stackedOn.get(FoodSpoilageData.CREATED_GAME_TIME.get());
-        if (carriedCreated == null || stackedOnCreated == null) return;
-
-        long oldest = Math.min(carriedCreated, stackedOnCreated);
-
-        // Записываем самое старое время в слот (результат объединения)
-        ItemStack slotStack = event.getSlot().getItem();
-        if (!slotStack.isEmpty() && slotStack.getItem() == carried.getItem()) {
-            slotStack.set(FoodSpoilageData.CREATED_GAME_TIME.get(), oldest);
-            ExampleMod.LOGGER.info(
-                    "[FoodSpoilage] MERGE item={} firstTimestamp={} secondTimestamp={} resultTimestamp={}",
-                    carried.getItem(), stackedOnCreated, carriedCreated, oldest
             );
         }
     }
@@ -315,7 +282,9 @@ public class FoodSpoilageManager {
      */
     private void setCreatedIfAbsent(ItemStack stack, long gameTime) {
         if (stack.has(FoodSpoilageData.CREATED_GAME_TIME.get())) return;
-        stack.set(FoodSpoilageData.CREATED_GAME_TIME.get(), gameTime);
+        // Время округляется вниз до границы окна STACK_BUCKET_TICKS, чтобы еда, созданная в одну и ту же
+        // минуту, складывалась в один стак (иначе у каждого предмета был бы уникальный компонент).
+        stack.set(FoodSpoilageData.CREATED_GAME_TIME.get(), gameTime - (gameTime % STACK_BUCKET_TICKS));
     }
 
     /**

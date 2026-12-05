@@ -24,6 +24,29 @@ public class ForgeValidator {
             Items.BUCKET, Items.SHEARS, Items.ANVIL, Items.CHIPPED_ANVIL, Items.DAMAGED_ANVIL
     );
 
+    /** Результат проверки условий кузницы. Порядок констант = приоритет сообщений. */
+    public enum Result {
+        /** Крафт разрешён. */
+        OK(null),
+        /** Кузница не обустроена. */
+        NO_FORGE("Необходимо обустроить кузницу"),
+        /** Незеритовая вещь создаётся не в Незере. */
+        NOT_NETHER("Недостаточно тепла! Попробуйте выбрать место погорячее."),
+        /** В Незере, но горячих элементов (лавы) недостаточно. */
+        NOT_HOT("Недостаточно тепла! Добавьте горячих элементов.");
+
+        private final String message;
+
+        Result(String message) {
+            this.message = message;
+        }
+
+        /** Текст для ActionBar или null, если крафт разрешён. */
+        public String message() {
+            return message;
+        }
+    }
+
     /**
      * Проверяет, можно ли скрафтить данный предмет в данной позиции.
      *
@@ -33,16 +56,24 @@ public class ForgeValidator {
      * @return true если крафт разрешён
      */
     public static boolean canCraft(Level level, BlockPos pos, Item item) {
+        return check(level, pos, item) == Result.OK;
+    }
+
+    /**
+     * Последовательная проверка с приоритетом сообщений (возвращается ровно один результат):
+     * 1) обустроена ли кузница; 2) для незерита — находится ли игрок в Незере; 3) для незерита — достаточно ли горячих элементов.
+     */
+    public static Result check(Level level, BlockPos pos, Item item) {
         // Исключения — всегда можно
-        if (ALWAYS_CRAFTABLE.contains(item)) return true;
+        if (ALWAYS_CRAFTABLE.contains(item)) return Result.OK;
 
         ForgeTier requiredTier = ForgeTier.getRequiredTier(item);
-        if (requiredTier == null) return true; // предмет не требует кузницы
+        if (requiredTier == null) return Result.OK; // предмет не требует кузницы
 
         return switch (requiredTier) {
-            case TIER_1 -> validateTier1(level, pos);
-            case TIER_2 -> validateTier2(level, pos);
-            case TIER_3 -> validateTier3(level, pos);
+            case TIER_1 -> validateTier1(level, pos) ? Result.OK : Result.NO_FORGE;
+            case TIER_2 -> validateTier2(level, pos) ? Result.OK : Result.NO_FORGE;
+            case TIER_3 -> checkTier3(level, pos);
         };
     }
 
@@ -80,21 +111,24 @@ public class ForgeValidator {
 
     /**
      * Tier III: радиус 2 блока по XZ, 1 блок по Y от кузнечного стола.
-     * Требуется: наковальня + минимум 8 источников лавы.
-     * Проверка только в Незере.
+     * Требуется: наковальня (обустроенная кузница), измерение Незер и минимум 8 источников лавы.
      */
-    private static boolean validateTier3(Level level, BlockPos pos) {
-        // Только в Незере
-        if (!level.dimension().location().equals(net.minecraft.resources.ResourceLocation.parse("minecraft:the_nether"))) {
-            return false;
-        }
-
+    private static Result checkTier3(Level level, BlockPos pos) {
         int r = ForgeTier.TIER_3.getRadiusXZ();
         int ry = ForgeTier.TIER_3.getRadiusY();
 
-        boolean hasAnvil = ForgeSearch.findBlock(level, pos, r, ry, ForgeSearch.IS_ANVIL);
-        int lavaSourceCount = ForgeSearch.countBlocks(level, pos, r, ry, ForgeSearch.IS_LAVA_SOURCE);
-
-        return hasAnvil && lavaSourceCount >= 8;
+        // 1) Кузница обустроена?
+        if (!ForgeSearch.findBlock(level, pos, r, ry, ForgeSearch.IS_ANVIL)) {
+            return Result.NO_FORGE;
+        }
+        // 2) Нужное измерение?
+        if (!level.dimension().location().equals(net.minecraft.resources.ResourceLocation.parse("minecraft:the_nether"))) {
+            return Result.NOT_NETHER;
+        }
+        // 3) Достаточно горячих элементов?
+        if (ForgeSearch.countBlocks(level, pos, r, ry, ForgeSearch.IS_LAVA_SOURCE) < 8) {
+            return Result.NOT_HOT;
+        }
+        return Result.OK;
     }
 }

@@ -2,6 +2,9 @@ package com.example.examplemod.mixin;
 
 import com.example.examplemod.forge.ForgeValidator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -58,8 +61,15 @@ public class CraftingMenuMixin {
         BlockPos craftingTablePos = findNearestCraftingTable(level, player.blockPosition());
         if (craftingTablePos == null) return;
 
-        if (!ForgeValidator.canCraft(level, craftingTablePos, result.getItem())) {
+        ForgeValidator.Result check = ForgeValidator.check(level, craftingTablePos, result.getItem());
+        if (check != ForgeValidator.Result.OK) {
             resultSlots.setItem(0, ItemStack.EMPTY);
+            // Ванильный метод уже отправил клиенту результат — отправляем пустой слот и одно сообщение в ActionBar
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(
+                        menu.containerId, menu.incrementStateId(), 0, ItemStack.EMPTY));
+                serverPlayer.displayClientMessage(Component.literal(check.message()), true);
+            }
         }
     }
 
@@ -111,11 +121,12 @@ public class CraftingMenuMixin {
             return;
         }
 
-        if (!ForgeValidator.canCraft(level, craftingTablePos, result.getItem())) {
-            // Условия не выполнены — блокируем взятие предмета
-            // и очищаем результат
+        ForgeValidator.Result check = ForgeValidator.check(level, craftingTablePos, result.getItem());
+        if (check != ForgeValidator.Result.OK) {
+            // Условия не выполнены — блокируем взятие предмета и очищаем результат
             menu.getSlot(0).set(ItemStack.EMPTY);
             cir.setReturnValue(ItemStack.EMPTY);
+            player.displayClientMessage(Component.literal(check.message()), true);
         }
     }
 

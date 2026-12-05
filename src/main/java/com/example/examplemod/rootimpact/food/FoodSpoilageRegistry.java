@@ -39,6 +39,15 @@ public class FoodSpoilageRegistry {
     /** Рыба - 2.5 дня: добавляем полдня = 12000 тиков */
     private static final long FISH_HALF_DAY_TICKS = TICKS_PER_DAY / 2;
 
+    /**
+     * Продукты, которые НИКОГДА не портятся (даже если их случайно зарегистрируют выше).
+     * Золотые яблоки, тыквенный пирог, мёд и сушёная ламинария. Золотая морковь ПОРТИТСЯ (как обычная морковь).
+     */
+    private static final java.util.Set<Item> NEVER_SPOIL = java.util.Set.of(
+            Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE,
+            Items.PUMPKIN_PIE, Items.HONEY_BOTTLE, Items.DRIED_KELP
+    );
+
     private FoodSpoilageRegistry() {
     }
 
@@ -49,7 +58,13 @@ public class FoodSpoilageRegistry {
      * @param days срок хранения в игровых днях
      */
     public static void register(Item item, int days) {
-        SHELF_LIFE_DAYS.put(item, days);
+        if (NEVER_SPOIL.contains(item)) return;
+        Integer previous = SHELF_LIFE_DAYS.put(item, days);
+        if (previous != null) {
+            // Один предмет не должен определяться дважды (последнее значение побеждает молча — это ошибка таблицы)
+            com.example.examplemod.ExampleMod.LOGGER.warn(
+                    "Root Impact: срок порчи {} задан повторно ({} -> {} дн.)", item, previous, days);
+        }
     }
 
     /**
@@ -59,6 +74,7 @@ public class FoodSpoilageRegistry {
      * @return срок хранения в тиках, или -1 если продукт не портится
      */
     public static long getShelfLifeTicks(Item item) {
+        if (NEVER_SPOIL.contains(item)) return -1;
         Integer days = SHELF_LIFE_DAYS.get(item);
         if (days == null) return -1;
 
@@ -74,8 +90,24 @@ public class FoodSpoilageRegistry {
     /**
      * Проверяет, портится ли продукт.
      */
+    /**
+     * Аудит таблицы порчи (вызывается после заполнения реестров): перечисляет съедобные предметы, которые НЕ портятся,
+     * чтобы случайно пропущенный продукт был виден в логе. Намеренные исключения ({@code NEVER_SPOIL}) не считаются ошибкой.
+     */
+    public static void auditAllFoods() {
+        java.util.List<String> unregistered = new java.util.ArrayList<>();
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (!item.components().has(net.minecraft.core.component.DataComponents.FOOD)) continue;
+            if (NEVER_SPOIL.contains(item) || SHELF_LIFE_DAYS.containsKey(item)) continue;
+            unregistered.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+        }
+        com.example.examplemod.ExampleMod.LOGGER.info(
+                "Root Impact: аудит порчи — портится предметов: {}; съедобных без порчи (не в таблице): {}",
+                SHELF_LIFE_DAYS.size(), unregistered);
+    }
+
     public static boolean isPerishable(Item item) {
-        return SHELF_LIFE_DAYS.containsKey(item);
+        return !NEVER_SPOIL.contains(item) && SHELF_LIFE_DAYS.containsKey(item);
     }
 
     /**
@@ -116,6 +148,7 @@ public class FoodSpoilageRegistry {
         // === Овощи - 4 игровых дня ===
         register(Items.POTATO, 4);
         register(Items.CARROT, 4);
+        register(Items.GOLDEN_CARROT, 5);
         register(Items.BEETROOT, 4);
 
         // === Хлеб и печенье - 5 игровых дней ===

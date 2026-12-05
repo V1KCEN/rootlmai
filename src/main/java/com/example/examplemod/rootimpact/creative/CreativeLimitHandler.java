@@ -95,7 +95,14 @@ public class CreativeLimitHandler {
         CreativeLimitEnforcement.clearLedger(player.getUUID());
     }
 
-    /** Каждый тик поддерживаем здоровье/уязвимость/свечение ограниченного игрока. */
+    /**
+     * Каждый тик поддерживаем здоровье/уязвимость/свечение ограниченного игрока.
+     * <p>
+     * ВАЖНО: метод обязан быть помечен {@code @SubscribeEvent}. Раньше аннотации не было, поэтому тик
+     * не вызывался вообще: бонус здоровья и свечение после выхода из Creative не снимались
+     * (постоянный +HP), а ожидающие выбросы из Creative Menu не истекали.
+     */
+    @SubscribeEvent
     public void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
@@ -104,8 +111,15 @@ public class CreativeLimitHandler {
             CreativeLimitPlayerState.apply(player);
         } else if (MARKED.remove(player.getUUID())) {
             CreativeLimitPlayerState.clear(player);
+        } else {
+            // Страховка: модификатор здоровья Creative Limit не должен жить вне ограниченного Creative
+            CreativeLimitPlayerState.clearHealth(player);
         }
 
+        // Раз в секунду снимаем устаревшую метку taken_outside (она ломала стакаемость)
+        if (player.tickCount % 20 == 0) {
+            stripLegacyMarker(player);
+        }
 
         // Выброс из Creative Menu, не подтверждённый уменьшением слота в тот же тик (то есть Q по
         // предмету creative-меню), окончательно отклоняется: в мир ничего не падает.
@@ -137,104 +151,45 @@ public class CreativeLimitHandler {
     }
 
     // ------------------------------------------------------------------
-    // Декоративная метка «Взять извне»
+    // Метка «Взято извне» (предметы из творческого инвентаря)
     // ------------------------------------------------------------------
 
     /**
-     * Метка ставится ТОЛЬКО по фактическим событиям происхождения предмета
-     * (подбор, крафт, переплавка, выброс), а не периодически и не всему инвентарю:
-     * предмет, просто лежащий в инвентаре ограниченного игрока, метки НЕ получает.
-     * Метка ничего не разрешает и не запрещает — она лишь декоративная и сохраняется
-     * при разделении стака, перемещении между слотами, складывании в контейнеры,
-     * передаче другому игроку, перезаходе и перезапуске сервера (Data Component сериализуется).
-     */
-
-    /**
-     * Снимок количества предметов в инвентаре перед подбором (по UUID).
+     * Метка ставится в {@link CreativeLimitEnforcement#handleCreativeSlot} в момент, когда предмет
+     * реально выдаётся из Creative Menu (а не просто перемещается внутри инвентаря). Значение компонента
+     * всегда одинаково, поэтому метка не мешает стакаемости (см. {@link CreativeLimitData#CREATIVE_ORIGIN}).
      * <p>
-     * Нужен, чтобы пометить меткой «Взять извне» РОВНО те стеки, куда реально лёг
-     * подобранный предмет. Пометить все совпадающие стеки нельзя: тогда предмет,
-     * ранее выданный из Creative Menu, получил бы метку, хотя его происхождение — Creative.
+     * Прежняя логика («Взять извне» на подобранных/скрафченных/выброшенных предметах ограниченного игрока)
+     * удалена: она помечала часть одинаковых предметов и не позволяла им объединяться. Устаревший компонент
+     * {@code taken_outside} снимается с предметов в инвентаре, чтобы они снова складывались.
      */
-    private static final Map<UUID, int[]> PICKUP_BEFORE = new ConcurrentHashMap<>();
-
-    /** Запоминает содержимое инвентаря перед подбором предмета. */
-    @SubscribeEvent
-    public void onItemPickupPre(ItemEntityPickupEvent.Pre event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
-        if (!CreativeLimitState.get().isLimited(player)) return;
-
-        Inventory inventory = player.getInventory();
-        int[] before = new int[inventory.getContainerSize()];
-        for (int i = 0; i < before.length; i++) {
-            ItemStack stack = inventory.getItem(i);
-            before[i] = stack.isEmpty() ? 0 : stack.getCount();
-        }
-        PICKUP_BEFORE.put(player.getUUID(), before);
-    }
-
-    /**
-     * Подобранный с земли предмет считается полученным вне Creative Menu и получает
-     * декоративную метку «Взять извне».
-     * <p>
-     * Метка ставится ТОЛЬКО в слоты, количество которых увеличилось (куда реально лёг
-     * предмет). Остальные стеки инвентаря метку не получают.
-     */
-    @SubscribeEvent
-    public void onItemPickupPost(ItemEntityPickupEvent.Post event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
-        int[] before = PICKUP_BEFORE.remove(player.getUUID());
-        if (before == null) return;
-        if (!CreativeLimitState.get().isLimited(player)) return;
-
+    private static void stripLegacyMarker(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         boolean changed = false;
-        for (int i = 0; i < Math.min(before.length, inventory.getContainerSize()); i++) {
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.isEmpty() || stack.getCount() <= before[i]) continue;
-            if (CreativeLimitData.isTakenOutside(stack)) continue;
-            CreativeLimitData.markTakenOutside(stack);
-            changed = true;
+            if (!stack.isEmpty() && stack.has(CreativeLimitData.TAKEN_OUTSIDE.get())) {
+                stack.remove(CreativeLimitData.TAKEN_OUTSIDE.get());
+                changed = true;
+            }
         }
         if (changed) {
             player.inventoryMenu.broadcastChanges();
         }
     }
 
-    /** Скрафченный предмет считается полученным вне Creative Menu. */
-    @SubscribeEvent
-    public void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!CreativeLimitState.get().isLimited(player)) return;
-        CreativeLimitData.markTakenOutside(event.getCrafting());
-    }
-
-    /** Выплавленный предмет считается полученным вне Creative Menu. */
-    @SubscribeEvent
-    public void onItemSmelted(PlayerEvent.ItemSmeltedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!CreativeLimitState.get().isLimited(player)) return;
-        CreativeLimitData.markTakenOutside(event.getSmelting());
-    }
-
-    /**
-     * Выброшенный ограниченным игроком предмет уходит в мир с декоративной меткой
-     * «Взять извне», чтобы её увидел получатель (другой игрок, воронка, контейнер).
-     */
-    @SubscribeEvent
-    public void onItemToss(ItemTossEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
-        if (!CreativeLimitState.get().isLimited(player)) return;
-        CreativeLimitData.markTakenOutside(event.getEntity().getItem());
-    }
-
-    /** Тултип метки «Взять извне». */
+    /** Тултип «Взято извне»: один раз, стилизованный, не затрагивает название и остальные строки. */
     @SubscribeEvent
     public void onItemTooltip(ItemTooltipEvent event) {
-        if (!CreativeLimitData.isTakenOutside(event.getItemStack())) return;
+        if (!CreativeLimitData.isCreativeOrigin(event.getItemStack())) return;
+
         List<Component> tooltip = event.getToolTip();
-        tooltip.add(Component.literal(CreativeLimitData.TAKEN_OUTSIDE_LABEL)
-                .setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true)));
+        for (Component line : tooltip) {
+            if (line.getString().contains(CreativeLimitData.CREATIVE_ORIGIN_LABEL)) return; // не дублируем
+        }
+        tooltip.add(Component.literal("\u25C6 ").withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(Component.literal(CreativeLimitData.CREATIVE_ORIGIN_LABEL)
+                        .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC)));
     }
 
     // ------------------------------------------------------------------

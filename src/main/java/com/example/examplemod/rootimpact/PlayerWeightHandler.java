@@ -39,6 +39,23 @@ public class PlayerWeightHandler {
         return WEIGHT_CACHE.getOrDefault(uuid, 0.0);
     }
 
+    private static double clientWeight = 0.0D;
+    private static int clientWeightTick = Integer.MIN_VALUE / 2;
+
+    /**
+     * Вес для HUD (только клиент). Считается напрямую из синхронизированного инвентаря игрока
+     * раз в несколько тиков — без общей с сервером карты кеша (в одиночной игре клиент и сервер
+     * находятся в одной JVM, а их UUID совпадают), поэтому рассинхронизации нет.
+     */
+    public static double getClientWeight(Player player) {
+        int tick = player.tickCount;
+        if (tick < clientWeightTick || tick - clientWeightTick >= 4) {
+            clientWeight = WeightCalculator.calculateTotalWeight(player);
+            clientWeightTick = tick;
+        }
+        return clientWeight;
+    }
+
     /**
      * Помечает игрока как dirty — вес будет пересчитан при следующем запросе.
      */
@@ -97,6 +114,8 @@ public class PlayerWeightHandler {
     public void onItemPickup(ItemEntityPickupEvent.Post event) {
         Player player = event.getPlayer();
         markDirty(player);
+        // Сразу применяем штрафы по фактическому составу инвентаря (частичный подбор учитывается автоматически)
+        WeightPenaltySystem.refresh(player);
     }
 
     /**
@@ -106,6 +125,8 @@ public class PlayerWeightHandler {
     public void onItemToss(ItemTossEvent event) {
         Player player = event.getPlayer();
         markDirty(player);
+        // Предмет уже вынут из инвентаря: пересчитываем вес и снимаем/ослабляем штрафы сразу
+        WeightPenaltySystem.refresh(player);
     }
 
     /**

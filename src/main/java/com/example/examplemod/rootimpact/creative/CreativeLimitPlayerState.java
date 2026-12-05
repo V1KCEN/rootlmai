@@ -85,11 +85,24 @@ public final class CreativeLimitPlayerState {
         AttributeInstance attribute = player.getAttribute(Attributes.MAX_HEALTH);
         if (attribute == null) return;
 
+        AttributeModifier existing = attribute.getModifier(CreativeLimitMarkers.HEALTH_MODIFIER_ID);
+        if (bonus <= 0.0D) {
+            if (existing != null) {
+                attribute.removeModifier(CreativeLimitMarkers.HEALTH_MODIFIER_ID);
+            }
+            return;
+        }
+
         boolean added = false;
-        if (bonus > 0.0D && attribute.getModifier(CreativeLimitMarkers.HEALTH_MODIFIER_ID) == null) {
+        if (existing == null) {
             attribute.addTransientModifier(new AttributeModifier(
                     CreativeLimitMarkers.HEALTH_MODIFIER_ID, bonus, AttributeModifier.Operation.ADD_VALUE));
             added = true;
+        } else if (existing.amount() != bonus) {
+            // значение в конфиге изменилось: заменяем модификатор (дубликаты невозможны — один id)
+            attribute.removeModifier(CreativeLimitMarkers.HEALTH_MODIFIER_ID);
+            attribute.addTransientModifier(new AttributeModifier(
+                    CreativeLimitMarkers.HEALTH_MODIFIER_ID, bonus, AttributeModifier.Operation.ADD_VALUE));
         }
 
         if (added) {

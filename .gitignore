@@ -1,47 +1,39 @@
-### Gradle ###
-
-
-0
-
-.gradle
+# Gradle
+.gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
-!**/src/**/build/
 
-### IntelliJ IDEA ###
+# IDE
 .idea/
 *.iws
 *.iml
 *.ipr
 out/
-!**/src/**/out/
-
-.run/
-
-### Eclipse ###
-.apt_generated
 .classpath
+.project
+.settings/
 .eclipse/
 .factorypath
-.project
-.settings
-.springBeans
+.apt_generated
 .sts4-cache
+.springBeans
 bin/
-!**/src/**/bin/
-
-### VS Code ###
 .vscode/
+.continue/
 
-### Mac OS ###
-.DS_Store
-
-### Minecraft Modding ###
+# Minecraft run dirs (миры, логи, конфиги)
 run/
-!**/src/**/run/
-**/src/generated/**/.cache/
+run-data/
 repo/
-!**/src/**/repo/
 
-# Local development logs
-/dev-logs/
+# Служебные файлы разработки
+dev-logs/
+*.err
+gradle_output.txt
+# Копии исходников NeoForge (справочные, не часть мода)
+/net/
+/META-INF/
+
+
+# Temporary build and log files
+*.txt

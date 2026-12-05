@@ -21,13 +21,29 @@ public final class TagRiTags {
     /** Тег: предмет выпадает из инвентаря при смерти владельца */
     public static final String DEATHDROP = "deathdrop";
 
+    /** Тег: пока предмет в инвентаре, владелец находится в ограниченном креативе */
+    public static final String CREATIVE = "creative";
+
+    /**
+     * Теги {@code deathwear5/3/1}: работают как {@code gentle5/3/1} (запас срабатываний, который тратится при уроне
+     * владельцу) и дополнительно отнимают 1 единицу прочности предмета при смерти владельца.
+     */
+    public static final String DEATHWEAR_5 = "deathwear5";
+    public static final String DEATHWEAR_3 = "deathwear3";
+    public static final String DEATHWEAR_1 = "deathwear1";
+
+    /** Старое название тега ({@code deathwear}): при чтении данных автоматически превращается в {@code deathwear5}. */
+    public static final String LEGACY_DEATHWEAR = "deathwear";
+
+    public static final Set<String> DEATHWEAR_TAGS = Set.of(DEATHWEAR_5, DEATHWEAR_3, DEATHWEAR_1);
+
     /** Теги прочности gentle (взаимно исключающие) */
     public static final String GENTLE_5 = "gentle5";
     public static final String GENTLE_3 = "gentle3";
     public static final String GENTLE_1 = "gentle1";
 
     /** Неизменяемый набор всех gentle-тегов */
-    public static final Set<String> GENTLE_TAGS = Set.of(GENTLE_5, GENTLE_3, GENTLE_1);
+    public static final Set<String> GENTLE_TAGS = Set.of(GENTLE_5, GENTLE_3, GENTLE_1, DEATHWEAR_5, DEATHWEAR_3, DEATHWEAR_1);
 
     /**
      * Возвращает начальное значение ресурса gentle для указанного тега.
@@ -37,32 +53,34 @@ public final class TagRiTags {
      */
     public static int gentleUses(String tag) {
         return switch (tag) {
-            case GENTLE_5 -> 5;
-            case GENTLE_3 -> 3;
-            case GENTLE_1 -> 1;
+            case GENTLE_5, DEATHWEAR_5 -> 5;
+            case GENTLE_3, DEATHWEAR_3 -> 3;
+            case GENTLE_1, DEATHWEAR_1 -> 1;
             default -> 0;
         };
     }
 
-    /** Строка lore для тега {@link #DEATHDROP} */
-    public static final Component LORE_DEATHDROP =
-            Component.literal("Не уйдет с владельцем")
-                    .setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_PURPLE).withItalic(true));
+    /** Единый стиль описаний тегов — как у подписи «Взято извне»: сиреневый ромб + курсив цвета морской волны. */
+    private static Component lore(String text) {
+        return Component.literal("\u25C6 ").withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(Component.literal(text).withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+    }
 
-    /** Строка lore для тега {@link #GENTLE_5} */
-    public static final Component LORE_GENTLE_5 =
-            Component.literal("Хрупкий предмет")
-                    .setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_PURPLE).withItalic(true));
+    /** Описание тега {@link #DEATHDROP} */
+    public static final Component LORE_DEATHDROP = lore("Не уйдёт с владельцем");
 
-    /** Строка lore для тега {@link #GENTLE_3} */
-    public static final Component LORE_GENTLE_3 =
-            Component.literal("Очень хрупкий предмет")
-                    .setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_PURPLE).withItalic(true));
+    /** Описание тега {@link #CREATIVE} */
+    public static final Component LORE_CREATIVE = lore("Дарует ограниченный креатив");
 
-    /** Строка lore для тега {@link #GENTLE_1} */
-    public static final Component LORE_GENTLE_1 =
-            Component.literal("Подобен нежному цветку")
-                    .setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_PURPLE).withItalic(true));
+    /** Описания тегов {@code gentle5/3/1} */
+    public static final Component LORE_GENTLE_5 = lore("Хрупкий предмет");
+    public static final Component LORE_GENTLE_3 = lore("Очень хрупкий предмет");
+    public static final Component LORE_GENTLE_1 = lore("Подобен нежному цветку");
+
+    /** Собственные описания тегов {@code deathwear5/3/1} (не копируют gentle): хрупкость + износ при смерти. */
+    public static final Component LORE_DEATHWEAR_5 = lore("Рок: переживёт 5 ударов, смерть владельца крадёт прочность");
+    public static final Component LORE_DEATHWEAR_3 = lore("Рок: переживёт 3 удара, смерть владельца крадёт прочность");
+    public static final Component LORE_DEATHWEAR_1 = lore("Рок: переживёт 1 удар, смерть владельца крадёт прочность");
 
     /**
      * Получить компонент lore по названию тега.
@@ -73,6 +91,10 @@ public final class TagRiTags {
     public static Component loreForTag(String tag) {
         return switch (tag) {
             case DEATHDROP -> LORE_DEATHDROP;
+            case CREATIVE -> LORE_CREATIVE;
+            case DEATHWEAR_5 -> LORE_DEATHWEAR_5;
+            case DEATHWEAR_3 -> LORE_DEATHWEAR_3;
+            case DEATHWEAR_1 -> LORE_DEATHWEAR_1;
             case GENTLE_5 -> LORE_GENTLE_5;
             case GENTLE_3 -> LORE_GENTLE_3;
             case GENTLE_1 -> LORE_GENTLE_1;

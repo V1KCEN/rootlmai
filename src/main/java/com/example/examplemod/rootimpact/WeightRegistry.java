@@ -88,6 +88,12 @@ public class WeightRegistry {
         register(Items.LILY_PAD, 0.1);
         register(Items.SEAGRASS, 0.1);
         register(Items.ROTTEN_FLESH, 0.1);
+        // Новые предметы ROOT IMPACT (регистр предметов к этому моменту уже заполнен)
+        register(com.example.examplemod.rootimpact.content.ModContent.SHATTERED_BEDROCK_ITEM.get(), 150.0);
+        register(com.example.examplemod.rootimpact.content.ModContent.CORROSION_OINTMENT.get(), 100.0);
+        register(com.example.examplemod.rootimpact.content.ModContent.TRACKER_POWDER.get(), 0.5);
+        register(com.example.examplemod.rootimpact.content.ModContent.FINGERPRINT_POWDER.get(), 0.5);
+        register(com.example.examplemod.rootimpact.content.ModContent.REVELATION_POWDER.get(), 0.5);
         register(Items.SPIDER_EYE, 0.1);
         register(Items.FERMENTED_SPIDER_EYE, 0.1);
         register(Items.RABBIT_HIDE, 0.1);
@@ -920,10 +926,12 @@ public class WeightRegistry {
         register(Items.DIAMOND_CHESTPLATE, 6.0);
         register(Items.DIAMOND_LEGGINGS, 5.0);
         register(Items.DIAMOND_BOOTS, 3.0);
-        register(Items.NETHERITE_HELMET, 5.0);
-        register(Items.NETHERITE_CHESTPLATE, 8.0);
-        register(Items.NETHERITE_LEGGINGS, 6.0);
-        register(Items.NETHERITE_BOOTS, 4.0);
+        // "Сет джагернаута": полный комплект = 480 (48% базового лимита 1000; допустимый диапазон 450-500).
+        // Компенсируется бонусом брони/прочности, см. JuggernautArmorHandler.
+        register(Items.NETHERITE_HELMET, 105.0);
+        register(Items.NETHERITE_CHESTPLATE, 165.0);
+        register(Items.NETHERITE_LEGGINGS, 125.0);
+        register(Items.NETHERITE_BOOTS, 85.0);
         register(Items.TURTLE_HELMET, 3.0);
         register(Items.LEATHER_HORSE_ARMOR, 3.0);
         register(Items.IRON_HORSE_ARMOR, 5.0);

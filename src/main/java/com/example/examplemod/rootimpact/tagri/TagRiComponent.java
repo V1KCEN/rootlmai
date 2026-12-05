@@ -94,7 +94,16 @@ public class TagRiComponent {
      * @param gentleMax   максимальный ресурс gentle (0 если gentle-тег не установлен)
      */
     public TagRiComponent(List<String> tags, int gentleUses, int gentleMax) {
-        this.tags = tags != null ? Set.copyOf(tags) : Set.of();
+        Set<String> set = tags != null ? new java.util.HashSet<>(tags) : new java.util.HashSet<>();
+
+        // Миграция старого тега «deathwear» -> «deathwear5» (с полным запасом), если нет другого gentle-тега
+        if (set.remove(TagRiTags.LEGACY_DEATHWEAR) && set.stream().noneMatch(TagRiTags.GENTLE_TAGS::contains)) {
+            set.add(TagRiTags.DEATHWEAR_5);
+            if (gentleMax <= 0) gentleMax = 5;
+            if (gentleUses <= 0) gentleUses = gentleMax;
+        }
+
+        this.tags = Set.copyOf(set);
         this.gentleUses = gentleUses;
         this.gentleMax = gentleMax;
     }
@@ -109,10 +118,12 @@ public class TagRiComponent {
         this(tags, gentleUses, computeGentleMax(tags));
     }
 
-    private static int computeGentleMax(Set<String> tags) {
-        if (tags.contains(TagRiTags.GENTLE_5)) return 5;
-        if (tags.contains(TagRiTags.GENTLE_3)) return 3;
-        if (tags.contains(TagRiTags.GENTLE_1)) return 1;
+    private static int computeGentleMax(java.util.List<String> tags) {
+        for (String tag : tags) {
+            int uses = TagRiTags.gentleUses(tag);
+            if (uses > 0) return uses;
+        }
+        if (tags.contains(TagRiTags.LEGACY_DEATHWEAR)) return 5;
         return 0;
     }
 
@@ -138,9 +149,18 @@ public class TagRiComponent {
 
     /** {@return true, если предмет имеет любой gentle-тег} */
     public boolean hasGentleTag() {
-        return tags.contains(TagRiTags.GENTLE_5)
-                || tags.contains(TagRiTags.GENTLE_3)
-                || tags.contains(TagRiTags.GENTLE_1);
+        for (String tag : tags) {
+            if (TagRiTags.GENTLE_TAGS.contains(tag)) return true;
+        }
+        return false;
+    }
+
+    /** {@return есть ли тег {@code deathwear5/3/1} (износ при смерти владельца)} */
+    public boolean hasDeathWearTag() {
+        for (String tag : tags) {
+            if (TagRiTags.DEATHWEAR_TAGS.contains(tag)) return true;
+        }
+        return false;
     }
 
     @Override

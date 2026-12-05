@@ -51,7 +51,7 @@ public final class CreativeLimitEnforcement {
     private static final int DROP_SLOT = -1;
 
     /** Сколько тиков живёт запись о вынутых из инвентаря предметах. */
-    private static final long LEDGER_TTL_TICKS = 40L;
+    private static final long LEDGER_TTL_TICKS = 2L;
 
     /** Сообщение при попытке взять предмет из реестра {@code registeritem}. */
     public static final Component MSG_ITEM_REGISTERED = Component.literal(
@@ -94,8 +94,10 @@ public final class CreativeLimitEnforcement {
      */
     public static boolean handleCreativeSlot(ServerPlayer player, int slotNum, ItemStack stack) {
         CreativeLimitState state = CreativeLimitState.get();
-        if (!state.isLimited(player)) return false;
-        if (!player.gameMode.isCreative()) return false;   // правила Creative работают только в Creative
+        if (!player.gameMode.isCreative()) return false;   // Creative Menu существует только в Creative
+        // Ограничения (лимит выдач, registeritem, запрет выброса) действуют только на ограниченных игроков;
+        // классификация «выдача из меню / перемещение» и метка «Взято извне» — для всех игроков в Creative.
+        boolean limited = state.isLimited(player);
 
         long now = player.serverLevel().getGameTime();
 
@@ -125,6 +127,13 @@ public final class CreativeLimitEnforcement {
                     && ItemStack.isSameItemSameComponents(removal.item(), stack)
                     && removal.item().getCount() == stack.getCount()) {
                 return false;                       // Q по уже имеющемуся предмету — ванильное поведение
+            }
+            if (!limited) {
+                // Обычный Creative: выброс разрешён. Если такого предмета нет в инвентаре — он из Creative Menu.
+                if (!ownsSameItem(player, stack)) {
+                    CreativeLimitData.markCreativeOrigin(stack);
+                }
+                return false;
             }
             PENDING_DROPS.put(player.getUUID(), new PendingDrop(stack, now));
             return true;                            // выброс ждёт подтверждения (см. confirmPendingDrop)
@@ -170,25 +179,59 @@ public final class CreativeLimitEnforcement {
         }
 
         // Часть добавленного могла прийти из другого слота этого же инвентаря.
-        int moved = ledger.absorb(incoming.getItem(), added);
+        int moved = ledger.absorb(incoming, added);
         if (added - moved <= 0) {
             return false;   // обычное перемещение существующего предмета: лимит не тратится
         }
 
+        // Предмет с тегом «creative» всегда законно принадлежит игроку (выдан командой /tagri): никогда не считаем
+        // его выдачей из меню — иначе при отказе пакет перемещения отменялся бы, а очистка исходного слота проходила.
+        if (isCreativeTagged(incoming)) {
+            return false;
+        }
+
         // Реальная выдача из Creative Menu.
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(incoming.getItem());
-        if (state.isItemRegistered(itemId)) {
-            reject(player, MSG_ITEM_REGISTERED);
-            return true;
+        if (limited) {
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(incoming.getItem());
+            if (state.isItemRegistered(itemId)) {
+                reject(player, MSG_ITEM_REGISTERED);
+                return true;
+            }
+
+            if (!state.consumeGrant(player.getUUID())) {
+                reject(player, limitReachedMessage(player));
+                return true;
+            }
+
+            notifyGrants(player);
         }
 
-        if (!state.consumeGrant(player.getUUID())) {
-            reject(player, limitReachedMessage(player));
-            return true;
+        // «Взято извне»: сервер кладёт в слот именно этот объект ItemStack из пакета
+        // «Взято извне» — только для ограниченного Creative и только для реальной выдачи из меню
+        if (limited) {
+            CreativeLimitData.markCreativeOrigin(stack);
         }
-
-        notifyGrants(player);
         return false;
+    }
+
+    /** Есть ли у игрока такой же предмет (с теми же компонентами, без учёта меток и количества). */
+    private static boolean ownsSameItem(ServerPlayer player, ItemStack stack) {
+        ItemStack wanted = stripMarker(stack);
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack owned = inventory.getItem(i);
+            if (!owned.isEmpty() && ItemStack.isSameItemSameComponents(stripMarker(owned), wanted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Предмет помечен тегом {@code creative} (см. TagRiCreativeHandler). */
+    private static boolean isCreativeTagged(ItemStack stack) {
+        com.example.examplemod.rootimpact.tagri.TagRiComponent component =
+                stack.get(com.example.examplemod.rootimpact.tagri.TagRiComponent.TAG_RI.get());
+        return component != null && component.hasTag(com.example.examplemod.rootimpact.tagri.TagRiTags.CREATIVE);
     }
 
     /**
@@ -209,9 +252,11 @@ public final class CreativeLimitEnforcement {
 
     /** Копия стака без декоративной метки «Взять извне» (для корректного сравнения). */
     private static ItemStack stripMarker(ItemStack stack) {
-        if (stack.isEmpty() || !CreativeLimitData.isTakenOutside(stack)) return stack;
+        if (stack.isEmpty()
+                || !(CreativeLimitData.isTakenOutside(stack) || CreativeLimitData.isCreativeOrigin(stack))) return stack;
         ItemStack copy = stack.copy();
         copy.remove(CreativeLimitData.TAKEN_OUTSIDE.get());
+        copy.remove(CreativeLimitData.CREATIVE_ORIGIN.get());
         return copy;
     }
 
@@ -365,13 +410,13 @@ public final class CreativeLimitEnforcement {
      */
     private static final class MoveLedger {
 
-        /** Предмет → количество, вынутое из инвентаря */
-        private final Map<Item, Integer> removed = new HashMap<>();
+        /** Вынутые из инвентаря стаки (точное сравнение: предмет + компоненты; количество — сколько вынуто). */
+        private final java.util.List<ItemStack> removed = new java.util.ArrayList<>();
 
         /** Игровое время последнего изменения */
         private long lastChange = Long.MIN_VALUE;
 
-        /** Сбрасывает устаревшие записи (клиент шлёт «источник» и «приёмник» подряд). */
+        /** Сбрасывает устаревшие записи (клиент шлёт «источник» и «приёмник» подряд, в пределах пары тиков). */
         void expire(ServerPlayer player) {
             long now = player.serverLevel().getGameTime();
             if (this.lastChange != Long.MIN_VALUE && now - this.lastChange > LEDGER_TTL_TICKS) {
@@ -383,25 +428,28 @@ public final class CreativeLimitEnforcement {
         /** Запоминает вынутый из инвентаря стак. */
         void remember(ItemStack stack) {
             if (stack.isEmpty()) return;
-            this.removed.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            this.removed.add(stack.copy());
         }
 
         /**
-         * Пытается объяснить добавление предметов перемещением.
+         * Пытается объяснить добавление предметов перемещением. Сопоставление ТОЧНОЕ (предмет и компоненты), а не
+         * по типу предмета: раньше ранее удалённый или перезаписанный стак того же типа ошибочно «съедал» новую
+         * выдачу из меню, и метка «Взято извне» иногда не появлялась.
          *
          * @return сколько предметов удалось отнести к перемещению (не больше {@code count})
          */
-        int absorb(Item item, int count) {
-            Integer available = this.removed.get(item);
-            if (available == null || available <= 0) return 0;
-            int moved = Math.min(count, available);
-            int left = available - moved;
-            if (left > 0) {
-                this.removed.put(item, left);
-            } else {
-                this.removed.remove(item);
+        int absorb(ItemStack incoming, int count) {
+            int movedTotal = 0;
+            java.util.Iterator<ItemStack> it = this.removed.iterator();
+            while (it.hasNext() && movedTotal < count) {
+                ItemStack candidate = it.next();
+                if (!ItemStack.isSameItemSameComponents(candidate, incoming)) continue;
+                int take = Math.min(count - movedTotal, candidate.getCount());
+                movedTotal += take;
+                candidate.shrink(take);
+                if (candidate.isEmpty()) it.remove();
             }
-            return moved;
+            return movedTotal;
         }
     }
 }

@@ -46,7 +46,25 @@ public class CreativeLimitData {
                             .networkSynchronized(ByteBufCodecs.BOOL)
             );
 
-    /** Текст метки в тултипе предмета */
+    /**
+     * Data Component: «Взято извне» — предмет получен из творческого инвентаря (Creative Menu).
+     * <p>
+     * ВАЖНО для стакаемости: значение ВСЕГДА одинаковое ({@code true}) — без идентификаторов, меток времени,
+     * случайных чисел и имён игроков. Поэтому одинаковые предметы с меткой объединяются друг с другом, а
+     * сама метка сохраняется при перемещении, разделении/объединении стаков и перезаходе (персистентный компонент).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CREATIVE_ORIGIN =
+            DATA_COMPONENTS.registerComponentType(
+                    "creative_origin",
+                    builder -> builder
+                            .persistent(Codec.BOOL)
+                            .networkSynchronized(ByteBufCodecs.BOOL)
+            );
+
+    /** Текст метки «Взято извне» в тултипе предмета */
+    public static final String CREATIVE_ORIGIN_LABEL = "Взято извне";
+
+    /** Текст устаревшей метки {@code taken_outside}; больше не показывается и снимается с предметов. */
     public static final String TAKEN_OUTSIDE_LABEL = "Взять извне";
 
     /**
@@ -64,8 +82,21 @@ public class CreativeLimitData {
         return !stack.isEmpty() && Boolean.TRUE.equals(stack.get(TAKEN_OUTSIDE.get()));
     }
 
+    /** Помечен ли предмет меткой «Взято извне» (получен из творческого инвентаря). */
+    public static boolean isCreativeOrigin(ItemStack stack) {
+        return !stack.isEmpty() && Boolean.TRUE.equals(stack.get(CREATIVE_ORIGIN.get()));
+    }
+
+    /** Ставит метку «Взято извне» на предмет (изменяется живой стек; повторный вызов безопасен). */
+    public static void markCreativeOrigin(ItemStack stack) {
+        if (!stack.isEmpty() && !isCreativeOrigin(stack)) {
+            stack.set(CREATIVE_ORIGIN.get(), Boolean.TRUE);
+        }
+    }
+
     /**
-     * Ставит метку «Взять извне» на предмет (изменяется живой стек).
+     * Ставит устаревшую метку «Взять извне» на предмет (изменяется живой стек).
+     * Больше не используется: метка бесполезно ломала стакаемость (помеченные и непомеченные предметы не складывались).
      */
     public static void markTakenOutside(ItemStack stack) {
         if (!stack.isEmpty()) {

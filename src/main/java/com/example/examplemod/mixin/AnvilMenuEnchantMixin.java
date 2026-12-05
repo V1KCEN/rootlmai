@@ -89,10 +89,14 @@ public class AnvilMenuEnchantMixin {
 
             // Повышение (outLevel > maxInput): если превышает кап — ограничиваем капом, операцию не отменяем.
             if (outLevel > cap) {
-                mutable.set(holder, cap);
-                changed = true;
-                ExampleMod.LOGGER.info("[EnchantLimiter] Anvil: prevented upgrade {} {} -> {} (inputs max {})",
-                        holder.unwrapKey().orElse(null), outLevel, cap, maxInput);
+                // Никогда не опускаем ниже уже существующего на входе уровня (Sharpness III + III -> III, не II).
+                int target = Math.max(cap, maxInput);
+                if (target < outLevel) {
+                    mutable.set(holder, target);
+                    changed = true;
+                    ExampleMod.LOGGER.info("[EnchantLimiter] Anvil: prevented upgrade {} {} -> {} (inputs max {})",
+                            holder.unwrapKey().orElse(null), outLevel, target, maxInput);
+                }
             }
         }
 

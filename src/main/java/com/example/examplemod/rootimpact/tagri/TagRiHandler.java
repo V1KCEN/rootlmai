@@ -42,10 +42,11 @@ public class TagRiHandler {
         if (damage <= 0.0F) return; // damage was not actually applied
 
         boolean changed = false;
-        List<ItemStack> items = player.getInventory().items;
+        var inventory = player.getInventory();
 
-        for (int i = 0; i < items.size(); i++) {
-            ItemStack stack = items.get(i);
+        // Все 41 слот: основные, броня и вторая рука
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
             if (stack.isEmpty()) continue;
 
             TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
@@ -112,11 +113,48 @@ public class TagRiHandler {
         return dropped;
     }
 
+    /** Потеря прочности предмета с тегом {@code deathwear} за одну смерть (единиц прочности). */
+    public static final int DEATH_WEAR_DAMAGE = 1;
+
+    /**
+     * Износ предметов с тегом {@code deathwear} при смерти владельца: инвентарь, броня и вторая рука
+     * (все 41 слот {@code Inventory}). Предметы без тега, неразрушаемые и без прочности не затрагиваются.
+     * Если прочность исчерпана, предмет удаляется со звуком поломки.
+     */
+    public static void applyDeathWear(ServerPlayer player) {
+        var inventory = player.getInventory();
+        boolean changed = false;
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+
+            TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
+            if (component == null || !component.hasDeathWearTag()) continue;
+            if (!stack.isDamageableItem() || stack.has(net.minecraft.core.component.DataComponents.UNBREAKABLE)) continue;
+
+            int newDamage = stack.getDamageValue() + DEATH_WEAR_DAMAGE;
+            if (newDamage >= stack.getMaxDamage()) {
+                inventory.setItem(i, ItemStack.EMPTY);
+                playBreakSound(player);
+            } else {
+                stack.setDamageValue(newDamage);
+            }
+            changed = true;
+        }
+
+        if (changed) {
+            player.inventoryMenu.broadcastChanges();
+        }
+    }
+
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (!(entity instanceof ServerPlayer player)) return;
 
+        // Сначала износ (чтобы выпавшие предметы с deathdrop тоже были изношены), затем выпадение
+        applyDeathWear(player);
         dropDeathdropItems(player);
     }
 
@@ -134,14 +172,14 @@ public class TagRiHandler {
         if (tags.contains(TagRiTags.DEATHDROP)) {
             tooltip.add(TagRiTags.LORE_DEATHDROP);
         }
-        if (tags.contains(TagRiTags.GENTLE_5)) {
-            tooltip.add(TagRiTags.LORE_GENTLE_5);
+        if (tags.contains(TagRiTags.CREATIVE)) {
+            tooltip.add(TagRiTags.LORE_CREATIVE);
         }
-        if (tags.contains(TagRiTags.GENTLE_3)) {
-            tooltip.add(TagRiTags.LORE_GENTLE_3);
-        }
-        if (tags.contains(TagRiTags.GENTLE_1)) {
-            tooltip.add(TagRiTags.LORE_GENTLE_1);
+        // У каждой категории собственное описание
+        for (String tag : tags) {
+            if (TagRiTags.GENTLE_TAGS.contains(tag)) {
+                tooltip.add(TagRiTags.loreForTag(tag));
+            }
         }
     }
 

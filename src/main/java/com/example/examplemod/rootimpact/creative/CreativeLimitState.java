@@ -53,6 +53,12 @@ public class CreativeLimitState extends SavedData {
     /** Игроки, ограниченные точечно */
     private final Set<UUID> limitedPlayers = new LinkedHashSet<>();
 
+    /**
+     * Игроки, с которых ограничение снято автоматически (критическое здоровье): они не считаются ограниченными,
+     * даже если включён режим «ограничить всех». Исключение снимается повторным точечным ограничением.
+     */
+    private final Set<UUID> exemptPlayers = new LinkedHashSet<>();
+
     /** Израсходовано выборок из Creative Menu: UUID → количество */
     private final Map<UUID, Integer> usedGrants = new HashMap<>();
 
@@ -89,12 +95,21 @@ public class CreativeLimitState extends SavedData {
 
     /** Ограничен ли игрок (глобально или точечно). */
     public boolean isLimited(Player player) {
-        return isLimited(player.getUUID());
+        // Ограничен либо командой /creativelimit, либо тегом «creative» на предмете в инвентаре
+        return isLimited(player.getUUID())
+                || com.example.examplemod.rootimpact.tagri.TagRiCreativeHandler.isTagLimited(player);
     }
 
     /** Ограничен ли игрок по UUID. */
     public boolean isLimited(UUID playerId) {
+        if (this.exemptPlayers.contains(playerId)) return false;
         return this.limitAll || this.limitedPlayers.contains(playerId);
+    }
+
+    /** Снимает/возвращает исключение игрока из ограничений (используется при переходе в Survival). */
+    public void setExempt(UUID playerId, boolean value) {
+        boolean changed = value ? this.exemptPlayers.add(playerId) : this.exemptPlayers.remove(playerId);
+        if (changed) setDirty();
     }
 
     /** Глобальный режим «ограничить всех». */
@@ -111,6 +126,7 @@ public class CreativeLimitState extends SavedData {
     public void setLimited(UUID playerId, boolean value) {
         if (value) {
             this.limitedPlayers.add(playerId);
+            this.exemptPlayers.remove(playerId);
         } else {
             this.limitedPlayers.remove(playerId);
             this.usedGrants.remove(playerId);
@@ -264,6 +280,15 @@ public class CreativeLimitState extends SavedData {
             }
         }
 
+        ListTag exemptList = tag.getList("exempt_players", Tag.TAG_INT_ARRAY);
+        for (int i = 0; i < exemptList.size(); i++) {
+            try {
+                data.exemptPlayers.add(NbtUtils.loadUUID(exemptList.get(i)));
+            } catch (RuntimeException ignored) {
+                // повреждённая запись UUID — пропускаем
+            }
+        }
+
         ListTag usedList = tag.getList("used_grants", Tag.TAG_COMPOUND);
         for (int i = 0; i < usedList.size(); i++) {
             CompoundTag entry = usedList.getCompound(i);
@@ -296,6 +321,12 @@ public class CreativeLimitState extends SavedData {
             limitedList.add(NbtUtils.createUUID(playerId));
         }
         tag.put("limited_players", limitedList);
+
+        ListTag exemptList = new ListTag();
+        for (UUID playerId : this.exemptPlayers) {
+            exemptList.add(NbtUtils.createUUID(playerId));
+        }
+        tag.put("exempt_players", exemptList);
 
         ListTag usedList = new ListTag();
         for (Map.Entry<UUID, Integer> entry : this.usedGrants.entrySet()) {

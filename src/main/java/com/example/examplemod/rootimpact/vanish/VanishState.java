@@ -74,6 +74,13 @@ public class VanishState extends SavedData {
     /** Видит ли наблюдатель {@code observer} активатора {@code target}. */
     public boolean canSee(UUID observer, UUID target) {
         if (observer.equals(target)) return true;   // себя игрок всегда видит
+        // Призрак Limited Lives скрыт от всех. Это отдельное состояние: оно НЕ записывается в entries,
+        // поэтому административный Vanish не затрагивается ни при входе в призрака, ни при выходе.
+        if (com.example.examplemod.rootimpact.lives.LivesState.isGhostHidden(target)
+                && !com.example.examplemod.rootimpact.lives.LivesState.isGhost(observer)) return false; // призраки видят друг друга
+
+        // Временное раскрытие Порошком разоблачения: игрок остаётся в Vanish, но на время свечения виден всем
+        if (isRevealed(target)) return true;
 
         Entry entry = this.entries.get(target);
         if (entry == null) return true;             // по умолчанию все видят
@@ -88,7 +95,46 @@ public class VanishState extends SavedData {
     }
 
     /** Активен ли vanish для активатора (all или есть хотя бы один скрытый наблюдатель). */
+    /** До какого момента (мс) игрок временно раскрыт; ключ — UUID. Не сохраняется: после рестарта ваниш снова полный. */
+    private final java.util.Map<UUID, Long> revealedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public boolean isRevealed(UUID target) {
+        Long until = this.revealedUntil.get(target);
+        return until != null && System.currentTimeMillis() < until;
+    }
+
+    /** Временно раскрывает скрытого игрока (состояние Vanish не меняется). */
+    public void reveal(UUID target, long untilMillis) {
+        this.revealedUntil.merge(target, untilMillis, Math::max);
+    }
+
+    /** Убирает истёкшие раскрытия и возвращает UUID игроков, которых нужно снова скрыть. */
+    public java.util.List<UUID> collectExpiredReveals() {
+        java.util.List<UUID> expired = new java.util.ArrayList<>();
+        long now = System.currentTimeMillis();
+        this.revealedUntil.entrySet().removeIf(entry -> {
+            if (now >= entry.getValue()) {
+                expired.add(entry.getKey());
+                return true;
+            }
+            return false;
+        });
+        return expired;
+    }
+
+    public void forgetReveal(UUID target) {
+        this.revealedUntil.remove(target);
+    }
+
+    /** Скрыт ли игрок именно административным Vanish (без учёта призраков Limited Lives). */
+    public boolean isAdminVanished(UUID target) {
+        Entry entry = this.entries.get(target);
+        if (entry == null) return false;
+        return entry.allActive || entry.overrides.containsValue(Boolean.FALSE);
+    }
+
     public boolean isVanished(UUID target) {
+        if (com.example.examplemod.rootimpact.lives.LivesState.isGhostHidden(target)) return true;
         Entry entry = this.entries.get(target);
         if (entry == null) return false;
         if (entry.allActive) return true;

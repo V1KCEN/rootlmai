@@ -46,7 +46,7 @@ displayName="${mod_name}" #mandatory
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+Root Impact — набор правил жёсткого выживания: вес инвентаря, кузни, лимиты починки и зачарований, порча еды, ограничения торговли и админ-инструменты.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

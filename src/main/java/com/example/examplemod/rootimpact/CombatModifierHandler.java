@@ -1,34 +1,34 @@
 package com.example.examplemod.rootimpact;
 
 import com.example.examplemod.RootImpactConfig;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 /**
- * Модификатор атаки мечей и топоров (раздел 6 ROOT_IMPACT_SPEC.md).
+ * Урон мечей и топоров на уровне характеристик предмета.
  * <p>
- * Изменяет реальный атрибут {@link Attributes#ATTACK_DAMAGE} предмета через
- * {@link ItemAttributeModifierEvent}, а не умножает урон в момент нанесения удара.
- * Это гарантирует, что tooltip показывает фактический итоговый урон и что
- * урон не уменьшается дважды (атрибут + прямой множитель в LivingDamageEvent).
+ * Итоговый урон оружия = (1.0 базовый урон игрока + ванильный модификатор предмета + бонус Sharpness) x множитель
+ * (мечи {@code swordDamageMultiplier}, топоры {@code axeDamageMultiplier}). Результат записывается в
+ * модификатор {@link Attributes#ATTACK_DAMAGE} предмета через {@link ItemAttributeModifierEvent},
+ * поэтому tooltip показывает фактический урон, а в бою применяется именно он.
  * <p>
- * Логика:
- * <ul>
- *   <li>Мечи — итоговый полный урон атаки × {@code SWORD_DAMAGE_MULTIPLIER}</li>
- *   <li>Топоры — итоговый полный урон атаки × {@code AXE_DAMAGE_MULTIPLIER}</li>
- *   <li>Остальные предметы (включая луки/арбалеты) — не изменяются</li>
- * </ul>
+ * Sharpness в 1.21 — не атрибут, а эффект зачарования, который прибавляется к урону в момент удара.
+ * Чтобы бонус не применялся дважды (в атрибуте и при ударе), миксин
+ * {@code EnchantmentHelperDamageMixin} вычитает ванильный бонус Sharpness для мечей и топоров.
+ * Условные зачарования (Smite, Bane of Arthropods и т.п.) зависят от цели удара и остаются ванильными.
  * ATTACK_SPEED и остальные атрибуты не затрагиваются.
- * <p>
- * Полный урон атаки равен сумме базового урона игрока (обычно 1.0) и модификатора
- * предмета. Чтобы итог после изменения совпал с требуемым (total × multiplier),
- * новый модификатор вычисляется как {@code total * multiplier - playerBase}.
  */
 public class CombatModifierHandler {
 
@@ -36,24 +36,37 @@ public class CombatModifierHandler {
     private static final double PLAYER_BASE_ATTACK_DAMAGE = 1.0D;
 
     /** id ванильного модификатора базового урона предмета. */
-    private static final net.minecraft.resources.ResourceLocation BASE_ATTACK_DAMAGE_ID = Item.BASE_ATTACK_DAMAGE_ID;
+    private static final ResourceLocation BASE_ATTACK_DAMAGE_ID = Item.BASE_ATTACK_DAMAGE_ID;
+
+    /** Подпадает ли предмет под изменение урона (меч или топор). */
+    public static boolean appliesTo(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES));
+    }
+
+    /**
+     * Ванильный бонус урона от Sharpness: 1.0 за первый уровень + 0.5 за каждый следующий.
+     * Возвращает 0, если зачарования нет.
+     */
+    public static double sharpnessBonus(ItemStack stack) {
+        for (Object2IntMap.Entry<Holder<Enchantment>> entry : stack.getEnchantments().entrySet()) {
+            if (entry.getKey().is(Enchantments.SHARPNESS)) {
+                int level = entry.getIntValue();
+                return level > 0 ? 1.0D + 0.5D * (level - 1) : 0.0D;
+            }
+        }
+        return 0.0D;
+    }
 
     @SubscribeEvent
     public void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
-        if (stack.isEmpty()) return;
+        if (!appliesTo(stack)) return;
 
-        double multiplier;
-        if (stack.is(ItemTags.SWORDS)) {
-            multiplier = RootImpactConfig.SWORD_DAMAGE_MULTIPLIER.get();
-        } else if (stack.is(ItemTags.AXES)) {
-            multiplier = RootImpactConfig.AXE_DAMAGE_MULTIPLIER.get();
-        } else {
-            return; // остальные предметы (луки, инструменты и т.д.) не трогаем
-        }
+        double multiplier = stack.is(ItemTags.SWORDS)
+                ? RootImpactConfig.SWORD_DAMAGE_MULTIPLIER.get()
+                : RootImpactConfig.AXE_DAMAGE_MULTIPLIER.get();
 
-        // Ищем vanilla модификатор ATTACK_DAMAGE предмета (id = base_attack_damage),
-        // чтобы получить его "чистое" значение из модификатора.
+        // Ищем ванильный модификатор ATTACK_DAMAGE предмета (id = base_attack_damage)
         Double vanillaItemModifier = null;
         for (ItemAttributeModifiers.Entry entry : event.getModifiers()) {
             if (entry.attribute().is(Attributes.ATTACK_DAMAGE)
@@ -64,19 +77,14 @@ public class CombatModifierHandler {
         }
         if (vanillaItemModifier == null) return;
 
-        double totalVanilla = PLAYER_BASE_ATTACK_DAMAGE + vanillaItemModifier;
-        double newTotal = totalVanilla * multiplier;
-        double newModifier = newTotal - PLAYER_BASE_ATTACK_DAMAGE;
+        double totalVanilla = PLAYER_BASE_ATTACK_DAMAGE + vanillaItemModifier + sharpnessBonus(stack);
+        double newModifier = totalVanilla * multiplier - PLAYER_BASE_ATTACK_DAMAGE;
 
-        // Заменяем vanilla модификатор ATTACK_DAMAGE на новый (тот же id — атомарная замена).
+        // Заменяем ванильный модификатор (тот же id — атомарная замена)
         event.replaceModifier(
                 Attributes.ATTACK_DAMAGE,
-                new AttributeModifier(
-                        BASE_ATTACK_DAMAGE_ID,
-                        newModifier,
-                        AttributeModifier.Operation.ADD_VALUE
-                ),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND
+                new AttributeModifier(BASE_ATTACK_DAMAGE_ID, newModifier, AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND
         );
     }
 }

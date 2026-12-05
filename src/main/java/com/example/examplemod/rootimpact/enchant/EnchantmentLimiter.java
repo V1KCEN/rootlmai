@@ -23,7 +23,7 @@ import java.util.Set;
  * </ul>
  * Максимальные уровни ROOT IMPACT:
  * <ul>
- *   <li>Sharpness: 2</li>
+ *   <li>Sharpness: 3</li>
  *   <li>Protection: 2</li>
  *   <li>Projectile Protection: 2</li>
  *   <li>Blast Protection: 2</li>
@@ -50,7 +50,7 @@ public class EnchantmentLimiter {
 
     /** Максимальные уровни (ключ -> кап) */
     public static final Map<ResourceKey<Enchantment>, Integer> LEVEL_CAPS = Map.of(
-            Enchantments.SHARPNESS, 2,
+            Enchantments.SHARPNESS, 3,
             Enchantments.PROTECTION, 2,
             Enchantments.PROJECTILE_PROTECTION, 2,
             Enchantments.BLAST_PROTECTION, 2,

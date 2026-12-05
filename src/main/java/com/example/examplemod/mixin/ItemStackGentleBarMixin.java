@@ -1,12 +1,11 @@
 package com.example.examplemod.mixin;
 
 import com.example.examplemod.rootimpact.tagri.TagRiComponent;
-import com.example.examplemod.rootimpact.tagri.TagRiTags;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
+import com.example.examplemod.rootimpact.tagri.TotemUsesComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.extensions.IItemExtension;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,69 +13,68 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Миксин для отображения шкалы прочности (durability bar) на предметах с gentle-тегами.
- * <p>
- * Переопределяет методы {@link IItemExtension#isBarVisible(ItemStack)},
- * {@link IItemExtension#getBarWidth(ItemStack)} и
- * {@link IItemExtension#getBarColor(ItemStack)} для предметов, имеющих
- * {@link TagRiComponent} с gentle-тегом.
+ * Шкала прочности (durability bar) для предметов с «зарядами»:
+ * <ul>
+ *   <li>предметы с gentle-тегом ({@code /tagri gentle*});</li>
+ *   <li>тотем бессмертия — остаток использований ({@link TotemUsesComponent}, по умолчанию 3).</li>
+ * </ul>
+ * Инъекции в {@link Item#isBarVisible}, {@link Item#getBarWidth} и {@link Item#getBarColor}.
+ * Остальные предметы используют ванильное поведение.
  */
 @Mixin(Item.class)
-public class ItemStackGentleBarMixin implements IItemExtension {
+public class ItemStackGentleBarMixin {
 
-    /**
-     * Проверяет, имеет ли стек gentle-тег.
-     *
-     * @param stack проверяемый стак
-     * @return true, если у стака есть gentle-тег и gentleMax > 0
-     */
+    /** Компонент, если у стака есть gentle-тег с положительным максимумом; иначе null. */
     @Unique
-    private boolean hasGentleTag(ItemStack stack) {
+    private static TagRiComponent root$gentle(ItemStack stack) {
         TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
-        return component != null && component.hasGentleTag() && component.gentleMax() > 0;
+        if (component != null && component.hasGentleTag() && component.gentleMax() > 0) {
+            return component;
+        }
+        return null;
     }
 
-    @Override
-    public boolean isBarVisible(ItemStack stack) {
-        if (hasGentleTag(stack)) {
-            return true;
-        }
-        // Delegate to the original implementation for other items
-        return IItemExtension.super.isBarVisible(stack);
+    /** Оставшиеся использования тотема (0..DEFAULT_USES); -1 если это не тотем. */
+    @Unique
+    private static int root$totemUses(ItemStack stack) {
+        if (!stack.is(Items.TOTEM_OF_UNDYING)) return -1;
+        TotemUsesComponent component = stack.get(TotemUsesComponent.TOTEM_USES.get());
+        return component != null ? component.uses() : TotemUsesComponent.DEFAULT_USES;
     }
 
-    @Override
-    public int getBarWidth(ItemStack stack) {
-        if (hasGentleTag(stack)) {
-            TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
-            int gentleUses = component.gentleUses();
-            int gentleMax = component.gentleMax();
-            if (gentleMax > 0) {
-                // Vanilla durability bar uses 13 pixels width
-                return Math.round(13.0F * gentleUses / gentleMax);
-            }
+    @Inject(method = "isBarVisible", at = @At("HEAD"), cancellable = true)
+    private void root$onBarVisible(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (root$totemUses(stack) >= 0 || root$gentle(stack) != null) {
+            cir.setReturnValue(true);
         }
-        return IItemExtension.super.getBarWidth(stack);
     }
 
-    @Override
-    public int getBarColor(ItemStack stack) {
-        if (hasGentleTag(stack)) {
-            TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
-            int gentleUses = component.gentleUses();
-            int gentleMax = component.gentleMax();
-            if (gentleMax > 0) {
-                float ratio = (float) gentleUses / gentleMax;
-                // Color gradient: green (full) -> yellow (half) -> red (low)
-                if (ratio > 0.5f) {
-                    // Green to yellow
-                    return ChatFormatting.GREEN.getColor() + (int) ((ChatFormatting.YELLOW.getColor() - ChatFormatting.GREEN.getColor()) * (1.0f - ratio) * 2);
-                } else {
-                    // Yellow to red
-                    return ChatFormatting.YELLOW.getColor() + (int) ((ChatFormatting.RED.getColor() - ChatFormatting.YELLOW.getColor()) * (0.5f - ratio) * 2);
-                }
-            }
+    @Inject(method = "getBarWidth", at = @At("HEAD"), cancellable = true)
+    private void root$onBarWidth(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+        int totem = root$totemUses(stack);
+        if (totem >= 0) {
+            cir.setReturnValue(Math.round(13.0F * totem / TotemUsesComponent.DEFAULT_USES));
+            return;
         }
-        return IItemExtension.super.getBarColor(stack);
+        TagRiComponent component = root$gentle(stack);
+        if (component != null) {
+            // Ванильная шкала имеет ширину 13 пикселей
+            cir.setReturnValue(Math.round(13.0F * component.gentleUses() / component.gentleMax()));
+        }
+    }
+
+    @Inject(method = "getBarColor", at = @At("HEAD"), cancellable = true)
+    private void root$onBarColor(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+        int totem = root$totemUses(stack);
+        if (totem >= 0) {
+            cir.setReturnValue(Mth.hsvToRgb(Math.max(0.0F, (float) totem / TotemUsesComponent.DEFAULT_USES) / 3.0F, 1.0F, 1.0F));
+            return;
+        }
+        TagRiComponent component = root$gentle(stack);
+        if (component != null) {
+            // Градиент как у ванильной прочности: зелёный (полная) -> жёлтый -> красный (пустая)
+            float ratio = Math.max(0.0F, (float) component.gentleUses() / component.gentleMax());
+            cir.setReturnValue(Mth.hsvToRgb(ratio / 3.0F, 1.0F, 1.0F));
+        }
     }
 }

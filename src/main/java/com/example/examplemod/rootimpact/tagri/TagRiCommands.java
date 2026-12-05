@@ -18,6 +18,10 @@ import java.util.Set;
  * Команды системы тегов предметов {@code /tagri} (только для операторов, уровень прав 2).
  * <pre>
  * /tagri deathdrop — пометить предмет в основной руке тегом «Выпадет при смерти»
+ * /tagri creative — пока предмет в инвентаре (основные слоты, броня, вторая рука), владелец в ограниченном креативе;
+ *                    потеря последнего такого предмета возвращает исходный режим игры
+ * /tagri deathwear5|deathwear3|deathwear1 — как gentle5/3/1 (запас срабатываний при уроне владельцу),
+ *                    плюс предмет теряет 1 единицу прочности при каждой смерти владельца
  * /tagri gentle5   — пометить тегом прочности 5 срабатываний
  * /tagri gentle3   — пометить тегом прочности 3 срабатывания
  * /tagri gentle1   — пометить тегом прочности 1 срабатывание
@@ -38,6 +42,14 @@ public final class TagRiCommands {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("deathdrop")
                         .executes(ctx -> applyTag(ctx, TagRiTags.DEATHDROP)))
+                .then(Commands.literal(TagRiTags.CREATIVE)
+                        .executes(ctx -> applyTag(ctx, TagRiTags.CREATIVE)))
+                .then(Commands.literal(TagRiTags.DEATHWEAR_5)
+                        .executes(ctx -> applyTag(ctx, TagRiTags.DEATHWEAR_5)))
+                .then(Commands.literal(TagRiTags.DEATHWEAR_3)
+                        .executes(ctx -> applyTag(ctx, TagRiTags.DEATHWEAR_3)))
+                .then(Commands.literal(TagRiTags.DEATHWEAR_1)
+                        .executes(ctx -> applyTag(ctx, TagRiTags.DEATHWEAR_1)))
                 .then(Commands.literal(TagRiTags.GENTLE_5)
                         .executes(ctx -> applyTag(ctx, TagRiTags.GENTLE_5)))
                 .then(Commands.literal(TagRiTags.GENTLE_3)

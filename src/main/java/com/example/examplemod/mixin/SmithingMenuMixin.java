@@ -40,6 +40,9 @@ public class SmithingMenuMixin {
     /** Позиция кузнечного стола, захваченная из конструктора. Обычное поле — не @Shadow. */
     private BlockPos smithingTablePos;
 
+    /** Игрок, открывший кузнечный стол (для сообщений в ActionBar). Обычное поле — не @Shadow. */
+    private net.minecraft.world.entity.player.Player capturedPlayer;
+
     /**
      * Конструктор с ContainerLevelAccess. Захватывает позицию стола.
      * Параметр {@code access} — локальная переменная конструктора, не @Shadow.
@@ -50,6 +53,7 @@ public class SmithingMenuMixin {
     )
     private void captureTablePos(int containerId, net.minecraft.world.entity.player.Inventory inventory,
                                   ContainerLevelAccess access, CallbackInfo ci) {
+        this.capturedPlayer = inventory.player;
         access.execute((level, pos) -> {
             this.smithingTablePos = pos.immutable();
         });
@@ -91,9 +95,15 @@ public class SmithingMenuMixin {
         ForgeTier tier = ForgeTier.getRequiredTier(result.getItem());
         if (tier != ForgeTier.TIER_3) return;
 
-        // Проверяем условия Tier III вокруг кузнечного стола
-        if (!ForgeValidator.canCraft(capturedLevel, smithingTablePos, result.getItem())) {
+        // Проверяем условия Tier III вокруг кузнечного стола (одно сообщение по приоритету)
+        ForgeValidator.Result check = ForgeValidator.check(capturedLevel, smithingTablePos, result.getItem());
+        if (check != ForgeValidator.Result.OK) {
             menu.getSlot(3).set(ItemStack.EMPTY);
+            if (capturedPlayer instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                        menu.containerId, menu.incrementStateId(), 3, ItemStack.EMPTY));
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal(check.message()), true);
+            }
         }
     }
 }

@@ -1,8 +1,10 @@
 package com.example.examplemod.rootimpact.repair;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
@@ -77,6 +79,9 @@ public class RepairHandler {
             // Если предмет не ремонтопригоден — не вмешиваемся
             if (limit < 0) return;
 
+            // Целый предмет чинить нечего: ванильное поведение (пустой результат), repair_count не трогаем
+            if (left.getDamageValue() <= 0) return;
+
             // Если лимит достигнут — блокируем результат и сообщаем
             if (repairCount >= limit) {
                 event.setOutput(ItemStack.EMPTY);
@@ -106,61 +111,110 @@ public class RepairHandler {
      * поэтому {@code repair_count} там не изменяется.
      */
     private static void applyEnhancedRepair(AnvilUpdateEvent event, ItemStack left, ItemStack right) {
-        // Копируем левый предмет как основу результата
-        ItemStack output = left.copy();
+        int maxDamage = left.getMaxDamage();
+        int currentDamage = left.getDamageValue();
 
-        // Количество материалов (правый слот)
-        int materialCount = right.getCount();
-
-        // Ванильное восстановление прочности за один материал: maxDamage / 4
-        int maxDamage = output.getMaxDamage();
-        int currentDamage = output.getDamageValue();
-        int vanillaRestorePerMaterial = Math.min(currentDamage, maxDamage / 4);
-
-        // Множитель усиленной починки для материала
+        // Вся логика расхода: берём материалы по одному, пока предмет не починен или материалы не кончились.
+        // Восстановление за один материал: (maxDamage / 4) x множитель материала (мин. 1).
         float multiplier = RepairLimits.getRepairMaterialMultiplier(right.getItem());
+        int perMaterial = Math.max(1, (int) ((maxDamage / 4) * multiplier));
 
-        // Усиленное восстановление прочности
-        int enhancedRestore = (int) (vanillaRestorePerMaterial * materialCount * multiplier);
+        int remainingDamage = currentDamage;
+        int used = 0;
+        int available = right.getCount();
+        while (remainingDamage > 0 && used < available) {
+            remainingDamage -= perMaterial;
+            used++;
+        }
 
-        // Новая прочность (не ниже 0)
-        int newDamage = Math.max(0, currentDamage - enhancedRestore);
-        output.setDamageValue(newDamage);
+        ItemStack output = left.copy();
+        output.setDamageValue(Math.max(0, remainingDamage));
 
-        // Запекаем увеличенный repair_count прямо в выходной стак.
-        // Это тот самый ItemStack, который реально получит игрок и при обычном клике
-        // (результат из resultSlots), и при SHIFT-click (копия resultSlots через moveItemStackTo).
-        // Инкремент НЕ выполняется в AnvilRepairEvent: при SHIFT-click этот стак уже пуст
-        // после переноса в инвентарь, поэтому на реальном предмете инкремент бы терялся.
-        int newRepairCount = getRepairCount(left) + 1;
-        setRepairCount(output, newRepairCount);
+        // repair_count увеличивается ровно на 1 за операцию, сколько бы материалов ни было потрачено
+        // (намеренно сохранённое поведение). Значение запекается в выходной стак, чтобы и обычный клик, и
+        // SHIFT-click получили одинаковый инкремент.
+        int repairCount = getRepairCount(left);
+        setRepairCount(output, repairCount + 1);
 
-        // Устанавливаем результат и стоимость
         event.setOutput(output);
-        event.setMaterialCost(materialCount);
-        // Стоимость: базовая 1 + repair_count (как в ванильной наковальне)
-        event.setCost(1L + getRepairCount(left));
+        // Расходуем только реально нужные материалы; излишек остаётся во втором слоте наковальни
+        event.setMaterialCost(used);
+        // Стоимость: базовая 1 + repair_count (как раньше)
+        event.setCost(1L + repairCount);
+    }
+
+    /** Материалы, которыми ваниль чинит предметы на наковальне (для определения «ремонтируется ли материалом»). */
+    private static final net.minecraft.world.item.Item[] MATERIAL_CANDIDATES = {
+            Items.OAK_PLANKS, Items.COBBLESTONE, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND,
+            Items.NETHERITE_INGOT, Items.LEATHER, Items.TURTLE_SCUTE, Items.PHANTOM_MEMBRANE,
+            Items.BREEZE_ROD, Items.ARMADILLO_SCUTE
+    };
+
+    /** Предел «Слишком дорого!» в ванили: операция с итоговой стоимостью >= 40 недоступна. */
+    private static final int VANILLA_TOO_EXPENSIVE = 40;
+
+    /** Есть ли у предмета материал для починки на наковальне (определяется самим предметом, без своих списков). */
+    private static boolean hasRepairMaterial(ItemStack stack) {
+        for (net.minecraft.world.item.Item candidate : MATERIAL_CANDIDATES) {
+            if (stack.getItem().isValidRepairItem(stack, new ItemStack(candidate))) return true;
+        }
+        return false;
     }
 
     /**
-     * Добавляет тултип "Осталось ремонтов: X" для ремонтопригодных предметов.
-     * <p>
-     * X = лимит − repair_count.
-     * Если предмет нельзя ремонтировать — строка не отображается.
+     * Сколько ещё починок материалом позволит ванильное правило «Слишком дорого!» (для предметов без лимита мода).
+     * Стоимость операции = накопленный штраф + число материалов; штраф после каждой операции: 2n+1.
+     * Число материалов берётся для полной починки при текущем износе (минимум 1).
+     */
+    private static int vanillaRemaining(ItemStack stack) {
+        int penalty = stack.getOrDefault(DataComponents.REPAIR_COST, 0);
+        int perMaterial = Math.max(1, stack.getMaxDamage() / 4);
+        int needed = Math.max(1, (int) Math.ceil(stack.getDamageValue() / (double) perMaterial));
+
+        int remaining = 0;
+        long cost = penalty;
+        while (remaining < 99 && cost + needed < VANILLA_TOO_EXPENSIVE) {
+            remaining++;
+            cost = cost * 2 + 1;
+        }
+        return remaining;
+    }
+
+    /**
+     * Добавляет в подсказку количество оставшихся починок у всех предметов, которые чинятся материалом.
+     * <ul>
+     *   <li>Предметы с лимитом мода (железо/алмаз/незерит): «Осталось ремонтов: X из N» (X = лимит − repair_count).</li>
+     *   <li>Остальные ремонтируемые предметы (дерево, камень, золото, кожа, кольчуга, элитры, щит и т.д.):
+     *       число починок до ванильного «Слишком дорого!» по накопленному штрафу предмета.</li>
+     *   <li>Лук, арбалет, трезубец: починки материалом не существует — так и написано, ложного лимита нет.</li>
+     *   <li>Предметы без прочности/ремонта (еда, блоки и т.п.): строка не показывается.</li>
+     * </ul>
      */
     @SubscribeEvent
     public void onItemTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (stack.isEmpty()) return;
+        if (stack.isEmpty() || !stack.isDamageableItem()) return;
 
         int limit = RepairLimits.getRepairLimit(stack.getItem());
-        if (limit < 0) return; // предмет не ремонтопригоден
-
-        int repairCount = getRepairCount(stack);
-        int remaining = limit - repairCount;
-
         List<Component> tooltip = event.getToolTip();
-        tooltip.add(Component.literal(REMAINING_REPAIRS_PREFIX + remaining));
+
+        if (!hasRepairMaterial(stack)) {
+            if (limit >= 0) {
+                tooltip.add(Component.literal("Починка материалом недоступна").withStyle(ChatFormatting.GRAY));
+            }
+            return;
+        }
+
+        int remaining;
+        String text;
+        if (limit >= 0) {
+            remaining = Math.max(0, limit - getRepairCount(stack));
+            text = REMAINING_REPAIRS_PREFIX + remaining + " из " + limit;
+        } else {
+            remaining = vanillaRemaining(stack);
+            text = REMAINING_REPAIRS_PREFIX + remaining;
+        }
+        tooltip.add(Component.literal(text).withStyle(remaining == 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
     }
 
     /**
