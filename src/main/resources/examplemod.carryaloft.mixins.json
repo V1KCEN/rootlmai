@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.example.examplemod.mixin.avatar",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.example.examplemod.rootimpact.compat.avatar.AvatarMixinPlugin",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "CarryAloftActionMixin",
+    "CarryAloftDropMixin"
+  ]
+}

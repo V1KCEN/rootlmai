@@ -95,7 +95,17 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// Заглушки типов Avatar Bending Arts (com.avatarmod.bending.Element, com.avatarmod.spirit.SpiritKind) — ТОЛЬКО для компиляции
+// сигнатур миксинов совместимости. Это не зависимость от мода: заглушки не попадают в JAR (compileOnly).
+sourceSets {
+    avatarStubs {
+        java.srcDir 'src/avatarStubs/java'
+    }
+}
+
 dependencies {
+    compileOnly sourceSets.avatarStubs.output
+
     // Specify the version of Minecraft to use.
     // Depending on the plugin applied there are several options. We will assume you applied the userdev plugin as shown above.
     // The group for userdev is net.neoforged, the module name is neoforge, and the version is the same as the neoforge version.

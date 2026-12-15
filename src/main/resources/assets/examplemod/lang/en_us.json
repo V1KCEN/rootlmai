@@ -45,5 +45,7 @@
   "tooltip.examplemod.revelation_powder": "Throw: removes Invisibility, makes vanished players glow",
   "examplemod.configuration.mineralDeathDropPercent": "Mineral drop on death: percent",
   "key.examplemod.switch_profile": "Switch key profile",
-  "key.categories.examplemod": "Root Impact"
+  "key.categories.examplemod": "Root Impact",
+  "item.examplemod.gnosis": "Gnosis",
+  "tooltip.examplemod.gnosis": "Grants access to its element while carried in your inventory (not armor or containers)"
 }

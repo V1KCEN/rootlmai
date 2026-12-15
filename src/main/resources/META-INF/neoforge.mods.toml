@@ -53,6 +53,16 @@ Root Impact — набор правил жёсткого выживания: в�
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# Опциональный конфиг совместимости с Avatar: Bending Arts (Carry Aloft). required=false: ошибка применения не роняет игру,
+# а проверка плагина конфига держит функцию выключенной. Мод Avatar не нужен: цели помечены @Pseudo.
+[[mixins]]
+config="${mod_id}.carryaloft.mixins.json"
+
+# Опциональный конфиг совместимости с Avatar: Bending Arts (Bending Severing: только Tier I, 5 Insight). required=false;
+# проверку применения делает плагин конфига. Мод Avatar не нужен: цель помечена @Pseudo.
+[[mixins]]
+config="${mod_id}.severing.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]
@@ -85,6 +95,15 @@ config="${mod_id}.mixins.json"
     type="required"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Необязательная совместимость с Avatar: Bending Arts (загружается через Connector; внутренняя версия мода 0.1.0, а не из имени файла).
+# type="optional" не заменяет проверки в рантайме: код совместимости сам проверяет мод и структуру его классов.
+[[dependencies.${mod_id}]]
+    modId="avatarmod"
+    type="optional"
+    versionRange="[0.1.0,)"
     ordering="NONE"
     side="BOTH"
 
