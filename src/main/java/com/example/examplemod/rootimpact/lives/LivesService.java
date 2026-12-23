@@ -87,6 +87,12 @@ public final class LivesService {
         VanishTracker.updateForAll(player);
         refreshGhostVisibility(server);
 
+        // Запрет бендинга Avatar для призрака: сразу завершаем его активные действия (дальше защищают хуки активации и блок урона)
+        com.example.examplemod.rootimpact.compat.avatar.AvatarGhostGate.onGhostEnter(player);
+
+        // Передача Аватара (Raava/Vaatu) — ровно здесь, при настоящем переходе в призрака (обычные смерти не передают)
+        com.example.examplemod.rootimpact.compat.avatar.AvatarCompat.onGhostTransition(player);
+
         // Эффекты перехода: звук призыва визера и фиолетовые частицы (один раз, сервером, без дублей на клиенте)
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.getX(), player.getY(), player.getZ(),

@@ -1,0 +1,38 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "examplemod:item/gnosis"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "examplemod:element": 0.1
+   },
+   "model": "examplemod:item/gnosis_air"
+  },
+  {
+   "predicate": {
+    "examplemod:element": 0.2
+   },
+   "model": "examplemod:item/gnosis_fire"
+  },
+  {
+   "predicate": {
+    "examplemod:element": 0.3
+   },
+   "model": "examplemod:item/gnosis_earth"
+  },
+  {
+   "predicate": {
+    "examplemod:element": 0.4
+   },
+   "model": "examplemod:item/gnosis_water"
+  },
+  {
+   "predicate": {
+    "examplemod:element": 0.5
+   },
+   "model": "examplemod:item/gnosis_energybending"
+  }
+ ]
+}

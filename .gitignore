@@ -33,7 +33,3 @@ gradle_output.txt
 # Копии исходников NeoForge (справочные, не часть мода)
 /net/
 /META-INF/
-
-
-# Temporary build and log files
-*.txt

@@ -25,7 +25,7 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>Полностью запрещённые (Mending, Infinity, Thorns, Punch, Fire Aspect, Power) удаляются из списка.</li>
  *   <li>Уровни выше капа (Sharpness III, Protection II, Projectile Protection II, Blast Protection II,
- *       Fire Protection I, Efficiency III, Looting I, Fortune I) занижаются до капа.</li>
+ *       Fire Protection I, Looting I, Fortune I) занижаются до капа.</li>
  * </ul>
  * Уже существующие зачарованные предметы/книги этот метод не затрагивает —
  * он вызывается только для создания НОВЫХ зачарований.

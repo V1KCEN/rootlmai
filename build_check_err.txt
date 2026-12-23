@@ -1,0 +1,178 @@
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:8: error: package net.neoforged.neoforge.modbus does not exist
+import net.neoforged.neoforge.modbus.ModMenu;
+                                    ^
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:9: error: cannot find symbol
+import net.neoforged.neoforge.registries.RegistryObject;
+                                        ^
+  symbol:   class RegistryObject
+  location: package net.neoforged.neoforge.registries
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:25: error: ItemStackGentleBarMixin is not abstract and does not override abstract method isRepairable(ItemStack) in IItemExtension
+public class ItemStackGentleBarMixin implements IItemExtension {
+       ^
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:39: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:45: error: cannot find symbol
+        return IItemExtension.super.isBarVisible(stack);
+                                   ^
+  symbol: method isBarVisible(ItemStack)
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:48: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:59: error: cannot find symbol
+        return IItemExtension.super.getBarWidth(stack);
+                                   ^
+  symbol: method getBarWidth(ItemStack)
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:62: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:80: error: cannot find symbol
+        return IItemExtension.super.getBarColor(stack);
+                                   ^
+  symbol: method getBarColor(ItemStack)
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\LivingEntityTotemMixin.java:79: error: cannot find symbol
+            player.awardStat(player.getStats().ITEM_USED.get(Items.TOTEM_OF_UNDYING), 1);
+                                   ^
+  symbol:   method getStats()
+  location: variable player of type Player
+E:\rootlmai\src\main\java\com\example\examplemod\mixin\LivingEntityTotemMixin.java:82: error: cannot find symbol
+            net.minecraft.stats.Stats.ITEM_USED.get(Items.TOTEM_OF_UNDYING).increment(serverPlayer);
+                                                                           ^
+  symbol:   method increment(ServerPlayer)
+  location: class Stat<Item>
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\EvokerTotemDropHandler.java:47: error: cannot find symbol
+            lootingLevel = CommonHooks.getLootingLevel(tool, entity, source);
+                                      ^
+  symbol:   method getLootingLevel(ItemStack,LivingEntity,DamageSource)
+  location: class CommonHooks
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiComponent.java:109: error: incompatible types: List<String> cannot be converted to Set<String>
+        this(tags, gentleUses, computeGentleMax(tags));
+                                                ^
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:22: error: package ModMenu does not exist
+        ModMenu.INSTANCE.addCategoriesBelow(
+               ^
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:29: error: package ModMenu does not exist
+        ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri.toml");
+               ^
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:29: error: cannot find symbol
+        ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri.toml");
+                                                               ^
+  symbol:   method rootImpactConfig()
+  location: class ExampleMod
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:32: error: package ModMenu does not exist
+        ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri_gentle.toml");
+               ^
+E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:32: error: cannot find symbol
+        ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri_gentle.toml");
+                                                               ^
+  symbol:   method rootImpactConfig()
+  location: class ExampleMod
+E:\rootlmai\src\main\java\com\example\examplemod\RootImpactConfig.java:68: error: cannot find symbol
+            .comment(TranslationKey.GENTLE_DEFAULT_USES.getTranslationKey() + " = количество использований по умолчанию для gentle-тегов (по умолчанию 3)")
+                                   ^
+  symbol:   variable GENTLE_DEFAULT_USES
+  location: class TranslationKey
+E:\rootlmai\src\main\java\com\example\examplemod\RootImpactConfig.java:72: error: cannot find symbol
+            .comment(TranslationKey.GENTLE_DEATH_DROP_ENABLE.getTranslationKey() + " = разрешить выпад deathdrop при смерти (по умолчанию true)")
+                                   ^
+  symbol:   variable GENTLE_DEATH_DROP_ENABLE
+  location: class TranslationKey
+Note: E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\CombatModifierHandler.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+20 errors
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler output below.
+  Note: E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\CombatModifierHandler.java uses or overrides a deprecated API.
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:45: error: cannot find symbol
+          return IItemExtension.super.isBarVisible(stack);
+                                     ^
+    symbol: method isBarVisible(ItemStack)
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:59: error: cannot find symbol
+          return IItemExtension.super.getBarWidth(stack);
+                                     ^
+    symbol: method getBarWidth(ItemStack)
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:80: error: cannot find symbol
+          return IItemExtension.super.getBarColor(stack);
+                                     ^
+    symbol: method getBarColor(ItemStack)
+  Note: Recompile with -Xlint:deprecation for details.
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiComponent.java:109: error: incompatible types: List<String> cannot be converted to Set<String>
+          this(tags, gentleUses, computeGentleMax(tags));
+                                                  ^
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:25: error: ItemStackGentleBarMixin is not abstract and does not override abstract method isRepairable(ItemStack) in IItemExtension
+  public class ItemStackGentleBarMixin implements IItemExtension {
+         ^
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:9: error: cannot find symbol
+  import net.neoforged.neoforge.registries.RegistryObject;
+                                          ^
+    symbol:   class RegistryObject
+    location: package net.neoforged.neoforge.registries
+  E:\rootlmai\src\main\java\com\example\examplemod\RootImpactConfig.java:68: error: cannot find symbol
+              .comment(TranslationKey.GENTLE_DEFAULT_USES.getTranslationKey() + " = количество использований по умолчанию для gentle-тегов (по умолчанию 3)")
+                                     ^
+    symbol:   variable GENTLE_DEFAULT_USES
+    location: class TranslationKey
+  E:\rootlmai\src\main\java\com\example\examplemod\RootImpactConfig.java:72: error: cannot find symbol
+              .comment(TranslationKey.GENTLE_DEATH_DROP_ENABLE.getTranslationKey() + " = разрешить выпад deathdrop при смерти (по умолчанию true)")
+                                     ^
+    symbol:   variable GENTLE_DEATH_DROP_ENABLE
+    location: class TranslationKey
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:39: error: method does not override or implement a method from a supertype
+      @Override
+      ^
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:48: error: method does not override or implement a method from a supertype
+      @Override
+      ^
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\ItemStackGentleBarMixin.java:62: error: method does not override or implement a method from a supertype
+      @Override
+      ^
+  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\LivingEntityTotemMixin.java:79: error: cannot find symbol
+              player.awardStat(player.getStats().ITEM_USED.get(Items.TOTEM_OF_UNDYING), 1);
+                                     ^
+    symbol:   method getStats()
+    location: variable player of type Player
+  E:\rootlmai\src\main\java\com\example\examplemod\mixin\LivingEntityTotemMixin.java:82: error: cannot find symbol
+              net.minecraft.stats.Stats.ITEM_USED.get(Items.TOTEM_OF_UNDYING).increment(serverPlayer);
+                                                                             ^
+    symbol:   method increment(ServerPlayer)
+    location: class Stat<Item>
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\EvokerTotemDropHandler.java:47: error: cannot find symbol
+              lootingLevel = CommonHooks.getLootingLevel(tool, entity, source);
+                                        ^
+    symbol:   method getLootingLevel(ItemStack,LivingEntity,DamageSource)
+    location: class CommonHooks
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:29: error: cannot find symbol
+          ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri.toml");
+                                                                 ^
+    symbol:   method rootImpactConfig()
+    location: class ExampleMod
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:32: error: cannot find symbol
+          ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri_gentle.toml");
+                                                                 ^
+    symbol:   method rootImpactConfig()
+    location: class ExampleMod
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:8: error: package net.neoforged.neoforge.modbus does not exist
+  import net.neoforged.neoforge.modbus.ModMenu;
+                                      ^
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:22: error: package ModMenu does not exist
+          ModMenu.INSTANCE.addCategoriesBelow(
+                 ^
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:29: error: package ModMenu does not exist
+          ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri.toml");
+                 ^
+  E:\rootlmai\src\main\java\com\example\examplemod\rootimpact\tagri\TagRiModMenu.java:32: error: package ModMenu does not exist
+          ModMenu.INSTANCE.addConfig(ExampleMod.MODID, ExampleMod.rootImpactConfig(), "tagri_gentle.toml");
+                 ^
+  20 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to generate a Build Scan (powered by Develocity).
+
+BUILD FAILED in 44s

@@ -28,7 +28,7 @@ import java.util.Set;
  *   <li>Projectile Protection: 2</li>
  *   <li>Blast Protection: 2</li>
  *   <li>Fire Protection: 1</li>
- *   <li>Efficiency: 3</li>
+ *   <li>Efficiency: 5 (ванильный максимум)</li>
  *   <li>Looting: 1</li>
  *   <li>Fortune: 1</li>
  *   <li>Unbreaking: 1</li>
@@ -55,7 +55,7 @@ public class EnchantmentLimiter {
             Enchantments.PROJECTILE_PROTECTION, 2,
             Enchantments.BLAST_PROTECTION, 2,
             Enchantments.FIRE_PROTECTION, 1,
-            Enchantments.EFFICIENCY, 3,
+            Enchantments.EFFICIENCY, 5,
             Enchantments.LOOTING, 1,
             Enchantments.FORTUNE, 1,
             Enchantments.UNBREAKING, 1

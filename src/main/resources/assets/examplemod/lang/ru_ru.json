@@ -45,5 +45,7 @@
   "tooltip.examplemod.revelation_powder": "Бросок: снимает невидимость, скрытые игроки начинают светиться",
   "examplemod.configuration.mineralDeathDropPercent": "Минералы при смерти: процент",
   "key.examplemod.switch_profile": "Переключить профиль клавиш",
-  "key.categories.examplemod": "Root Impact"
+  "key.categories.examplemod": "Root Impact",
+  "item.examplemod.gnosis": "Гнозис",
+  "tooltip.examplemod.gnosis": "Даёт доступ к своему элементу, пока лежит в вашем инвентаре (не в броне и не в контейнерах)"
 }

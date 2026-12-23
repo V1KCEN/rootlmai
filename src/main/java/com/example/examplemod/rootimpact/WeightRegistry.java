@@ -91,6 +91,7 @@ public class WeightRegistry {
         // Новые предметы ROOT IMPACT (регистр предметов к этому моменту уже заполнен)
         register(com.example.examplemod.rootimpact.content.ModContent.SHATTERED_BEDROCK_ITEM.get(), 150.0);
         register(com.example.examplemod.rootimpact.content.ModContent.CORROSION_OINTMENT.get(), 100.0);
+        register(com.example.examplemod.rootimpact.compat.avatar.GnosisContent.GNOSIS.get(), 0.5);
         register(com.example.examplemod.rootimpact.content.ModContent.TRACKER_POWDER.get(), 0.5);
         register(com.example.examplemod.rootimpact.content.ModContent.FINGERPRINT_POWDER.get(), 0.5);
         register(com.example.examplemod.rootimpact.content.ModContent.REVELATION_POWDER.get(), 0.5);
