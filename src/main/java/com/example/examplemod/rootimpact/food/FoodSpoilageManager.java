@@ -65,11 +65,11 @@ public class FoodSpoilageManager {
     private static final float COLD_BIOME_TEMP_THRESHOLD = 0.0F;
 
     /**
-     * Окно (в тиках) округления времени создания: 1200 тиков = 1 минута (<= 2.5% самого короткого срока хранения).
-     * Стаки с РАЗНЫМ временем создания никогда не объединяются (ванильное поведение сравнения компонентов),
-     * поэтому данные о порче не смешиваются, не «омолаживаются» и не «старятся».
+     * Same-stage stack bucket: 20 age stages across the item's shelf life.
+     * Timestamp flooring can make food spoil earlier, never later, after a merge.
      */
-    private static final long STACK_BUCKET_TICKS = 1200L;
+    private static final int SPOILAGE_STAGES = 20;
+    private static final long MIN_STACK_BUCKET_TICKS = 1200L;
 
     /** Счётчик тиков для каждого игрока */
     private final Map<UUID, Integer> tickCounters = new ConcurrentHashMap<>();
@@ -282,9 +282,13 @@ public class FoodSpoilageManager {
      */
     private void setCreatedIfAbsent(ItemStack stack, long gameTime) {
         if (stack.has(FoodSpoilageData.CREATED_GAME_TIME.get())) return;
-        // Время округляется вниз до границы окна STACK_BUCKET_TICKS, чтобы еда, созданная в одну и ту же
-        // минуту, складывалась в один стак (иначе у каждого предмета был бы уникальный компонент).
-        stack.set(FoodSpoilageData.CREATED_GAME_TIME.get(), gameTime - (gameTime % STACK_BUCKET_TICKS));
+        // Quantize by spoilage stage rather than by an arbitrary one-minute creation window.
+        // Flooring prevents a merge from rejuvenating older food.
+        long shelfLife = FoodSpoilageRegistry.getShelfLifeTicks(stack.getItem());
+        long bucket = shelfLife > 0
+                ? Math.max(MIN_STACK_BUCKET_TICKS, shelfLife / SPOILAGE_STAGES)
+                : MIN_STACK_BUCKET_TICKS;
+        stack.set(FoodSpoilageData.CREATED_GAME_TIME.get(), gameTime - Math.floorMod(gameTime, bucket));
     }
 
     /**
