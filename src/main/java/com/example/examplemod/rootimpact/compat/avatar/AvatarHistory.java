@@ -75,9 +75,8 @@ public class AvatarHistory extends SavedData {
 
     /** Полная очистка истории ОДНОГО игрока (команда администратора). Другие игроки не затрагиваются. */
     public void clear(UUID player) {
-        boolean changed = this.acquired.remove(player) != null;
-        changed |= this.gnosisOnly.remove(player) != null;
-        if (changed) setDirty();
+        // Пометки Гнозиса сохраняются: иначе удерживаемый им доступ после сброса стал бы постоянным
+        if (this.acquired.remove(player) != null) setDirty();
     }
 
     // ------------------------------------------------------------------

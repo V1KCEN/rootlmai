@@ -27,6 +27,21 @@ public final class AvatarCompat {
     private AvatarCompat() {
     }
 
+    /** Версия загруженного Avatar из метаданных мода (единый источник для совместимости и запрета бендинга призраков). */
+    public static String avatarVersion() {
+        ModList list = ModList.get();
+        if (list == null) {
+            return "?";
+        }
+        return list.getModContainerById(MOD_ID)
+                .map(container -> container.getModInfo().getVersion().toString()).orElse("?");
+    }
+
+    /** true, если версия Avatar входит в поддерживаемую (0.1.x). */
+    public static boolean versionSupported(String version) {
+        return version.startsWith(SUPPORTED_VERSION_PREFIX) || version.equals("0.1");
+    }
+
     public static boolean enabled() {
         return bridge != null;
     }
@@ -41,9 +56,8 @@ public final class AvatarCompat {
             ExampleMod.LOGGER.info("Root Impact: Avatar: Bending Arts не установлен — совместимость отключена (это нормально).");
             return;
         }
-        String version = ModList.get().getModContainerById(MOD_ID)
-                .map(container -> container.getModInfo().getVersion().toString()).orElse("?");
-        if (!version.startsWith(SUPPORTED_VERSION_PREFIX) && !version.equals("0.1")) {
+        String version = avatarVersion();
+        if (!versionSupported(version)) {
             ExampleMod.LOGGER.warn("Root Impact: версия Avatar: Bending Arts {} не поддерживается (ожидается 0.1.x) — "
                     + "совместимость с Avatar отключена, остальное работает.", version);
             return;
@@ -83,6 +97,7 @@ public final class AvatarCompat {
         @SubscribeEvent
         public void onServerStarted(ServerStartedEvent event) {
             AvatarHistory.attach(event.getServer().overworld());
+            AvatarGhostGate.audit(event.getServer());
             if (enabled()) {
                 AvatarSeveringTier.verifyRuntime();
             }

@@ -63,6 +63,11 @@ config="${mod_id}.carryaloft.mixins.json"
 [[mixins]]
 config="${mod_id}.severing.mixins.json"
 
+# Опциональный конфиг совместимости с Avatar: Bending Arts (запрет бендинга для призраков Limited Lives). required=false;
+# проверку применения делает плагин конфига. Мод Avatar не нужен: цели помечены @Pseudo.
+[[mixins]]
+config="${mod_id}.ghostbending.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]

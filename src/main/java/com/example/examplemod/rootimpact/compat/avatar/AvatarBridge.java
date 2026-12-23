@@ -20,6 +20,11 @@ import java.util.Map;
  */
 final class AvatarBridge {
 
+    // Нативная прогрессия (проверено по байткоду): grantElement даёт стартовый Insight, бесплатные техники Tier I,
+    // привязку к свободным слотам и синхронизацию; BendingData.addElement ничего из этого не делает.
+    private Method grantElement, avatarStateActive, interruptAll, setCombatMode;
+    private Method hasProgress, progressOf, level, xp, insight, mastered, tier, techniquesOf, node, startingTier;
+
     private final Method dataGet, dataElements, dataAdd, dataRemove, dataSpirit;
     private final Field progressField;
     private final Method elementsGet, elementId, markDirty, byHost, passOn;
@@ -54,7 +59,7 @@ final class AvatarBridge {
         if (!Map.class.isAssignableFrom(progress.getType())) {
             throw new NoSuchFieldException("BendingData.progress is not a Map");
         }
-        return new AvatarBridge(
+        AvatarBridge bridge = new AvatarBridge(
                 bendingData.getMethod("get", Player.class),
                 bendingData.getMethod("elements"),
                 bendingData.getMethod("addElement", element),
@@ -66,6 +71,70 @@ final class AvatarBridge {
                 manager.getMethod("markDirty", ServerPlayer.class),
                 kind.getMethod("byHost", int.class),
                 cycle.getMethod("passOn", ServerPlayer.class, kind));
+
+        Class<?> progression = Class.forName("com.avatarmod.bending.Progression", false, loader);
+        Class<?> state = Class.forName("com.avatarmod.bending.avatar.AvatarState", false, loader);
+        Class<?> elementProgress = Class.forName("com.avatarmod.bending.ElementProgress", false, loader);
+        Class<?> technique = Class.forName("com.avatarmod.bending.technique.Technique", false, loader);
+        Class<?> techniques = Class.forName("com.avatarmod.bending.technique.Techniques", false, loader);
+        Class<?> treeNode = Class.forName("com.avatarmod.bending.technique.TreeNode", false, loader);
+        bridge.grantElement = progression.getMethod("grantElement", ServerPlayer.class, element, boolean.class);
+        bridge.avatarStateActive = state.getMethod("active", ServerPlayer.class);
+        bridge.interruptAll = manager.getMethod("interruptAll", ServerPlayer.class);
+        bridge.setCombatMode = manager.getMethod("setCombatMode", ServerPlayer.class, boolean.class);
+        bridge.hasProgress = bendingData.getMethod("hasProgress", element);
+        bridge.progressOf = bendingData.getMethod("progress", element);
+        bridge.level = elementProgress.getMethod("level");
+        bridge.xp = elementProgress.getMethod("xp");
+        bridge.insight = elementProgress.getMethod("insight");
+        bridge.mastered = elementProgress.getMethod("isMastered");
+        bridge.tier = elementProgress.getMethod("tier", technique);
+        bridge.techniquesOf = techniques.getMethod("of", element);
+        bridge.node = technique.getMethod("node");
+        bridge.startingTier = treeNode.getMethod("startingTier");
+        return bridge;
+    }
+
+    /** Штатная выдача элемента (без уведомления игрока). */
+    void grant(ServerPlayer player, Object element) throws ReflectiveOperationException {
+        grantElement.invoke(null, player, element, false);
+    }
+
+    boolean avatarStateActive(ServerPlayer player) throws ReflectiveOperationException {
+        return (Boolean) avatarStateActive.invoke(null, player);
+    }
+
+    boolean hasProgress(Object data, Object element) throws ReflectiveOperationException {
+        return (Boolean) hasProgress.invoke(data, element);
+    }
+
+    /**
+     * Удаляет запись прогрессии, которую никогда не инициализировали штатно (след старой выдачи через addElement):
+     * уровень 1, 0 опыта, 0 Insight, нет мастерства и тиров выше стартовых. Настоящий прогресс не затрагивается.
+     * После этого grantElement заново выдаст стартовый Insight.
+     */
+    boolean dropUninitializedProgress(Object data, Object element) throws ReflectiveOperationException {
+        if (!hasProgress(data, element)) return false;
+        Object progress = progressOf.invoke(data, element);
+        if ((Integer) level.invoke(progress) > 1 || (Float) xp.invoke(progress) > 0f
+                || (Integer) insight.invoke(progress) != 0 || (Boolean) mastered.invoke(progress)) return false;
+        for (Object technique : (List<?>) techniquesOf.invoke(null, element)) {
+            if ((Integer) tier.invoke(progress, technique) > (Integer) startingTier.invoke(node.invoke(technique))) return false;
+        }
+        ((Map<?, ?>) progressField.get(data)).remove(element);
+        return true;
+    }
+
+    /** После снятия элемента: прерывает активные техники и выключает стойку, если бендить больше нечем. */
+    void afterRevoke(ServerPlayer player, Object data) throws ReflectiveOperationException {
+        interruptAll.invoke(null, player);
+        for (Object element : (List<?>) dataElements.invoke(data)) {
+            Object progress = progressOf.invoke(data, element);
+            for (Object technique : (List<?>) techniquesOf.invoke(null, element)) {
+                if ((Integer) tier.invoke(progress, technique) > 0) return;
+            }
+        }
+        setCombatMode.invoke(null, player, false);
     }
 
     Object data(Player player) throws ReflectiveOperationException {

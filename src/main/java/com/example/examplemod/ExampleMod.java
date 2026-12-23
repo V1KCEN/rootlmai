@@ -140,6 +140,7 @@ public class ExampleMod {
         // Гнозис (предмет и компонент) и необязательная совместимость с Avatar: Bending Arts
         com.example.examplemod.rootimpact.compat.avatar.GnosisContent.register(modEventBus);
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarCompat.Events());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarGhostGate.Events());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarAccessManager());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.content.CorrosionHandler());
         // Порошки разведки и криминалистики: следы, журнал взаимодействий, облака разоблачения

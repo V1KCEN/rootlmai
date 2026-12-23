@@ -1,5 +1,8 @@
 package com.example.examplemod.rootimpact.compat.avatar;
 
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import com.example.examplemod.ExampleMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -40,7 +43,14 @@ public class AvatarAccessManager {
 
     private static final int RECONCILE_INTERVAL_TICKS = 20;
 
+    /** Единственные элементы, для которых существует Гнозис. */
+    static final Set<ResourceLocation> GNOSIS_ELEMENTS = Stream.of("air", "fire", "earth", "water", "energybending")
+            .map(path -> ResourceLocation.fromNamespaceAndPath(AvatarCompat.MOD_ID, path))
+            .collect(Collectors.toUnmodifiableSet());
+
     private final Set<UUID> dirty = new HashSet<>();
+    /** Игроки, чьи элементы уже проверены в этой сессии на неинициализированную прогрессию. */
+    private final Set<UUID> repaired = new HashSet<>();
     /** Для сопоставления BendingData -> игрок не нужно: данные берутся напрямую по игроку. */
     private final Map<UUID, Boolean> avatarState = new HashMap<>();
 
@@ -109,6 +119,7 @@ public class AvatarAccessManager {
         UUID id = event.getEntity().getUUID();
         this.dirty.remove(id);
         this.avatarState.remove(id);
+        this.repaired.remove(id);
     }
 
     // ------------------------------------------------------------------
@@ -141,10 +152,25 @@ public class AvatarAccessManager {
             AvatarHistory history = AvatarHistory.get();
             Object data = bridge.data(player);
             if (data == null) return;
+            // Во время Avatar State ничего не меняем: по окончании Avatar восстанавливает прежние слоты,
+            // и изменения, сделанные сейчас, рассинхронизировали бы их. Сверка повторится после выхода.
+            if (bridge.avatarStateActive(player)) return;
 
-            // 1) История: всё, что у игрока сейчас есть (любой источник), записывается навсегда
+            // 1) История: всё, что у игрока есть из самостоятельных источников (временный доступ Гнозиса не считается)
             Set<ResourceLocation> current = new HashSet<>(bridge.elementIds(data));
-            for (ResourceLocation id : current) history.record(uuid, id);
+            for (ResourceLocation id : current) {
+                if (!history.isGnosisOnly(uuid, id)) history.record(uuid, id);
+            }
+
+            // Однократно за сессию чиним элементы, выданные старым способом (без стартового Insight)
+            if (this.repaired.add(uuid)) {
+                for (ResourceLocation id : current) {
+                    Object element = bridge.elementById(id);
+                    if (element != null && bridge.dropUninitializedProgress(data, element)) {
+                        grantAsGnosis(bridge, player, element);
+                    }
+                }
+            }
 
             // 2) Игрок только что стал Аватаром: возвращаем все ранее приобретённые элементы (прогрессия берётся из прежних записей)
             boolean avatar = bridge.spirit(data) > 0;
@@ -158,40 +184,51 @@ public class AvatarAccessManager {
             boolean changed = false;
             Map<ResourceLocation, Integer> counts = countGnosis(player);
             for (ResourceLocation id : counts.keySet()) {
-                if (current.contains(id)) continue;            // доступ уже есть (другой источник или прежний Гнозис)
+                if (!GNOSIS_ELEMENTS.contains(id)) continue;
                 Object element = bridge.elementById(id);
                 if (element == null) continue;                  // неизвестный/повреждённый id: ничего не выдаём
-                final Object data0 = data;
-                AvatarGuards.runAsGnosisGrant(() -> {
-                    try {
-                        bridge.add(data0, element);
-                    } catch (ReflectiveOperationException e) {
-                        throw new IllegalStateException(e);
-                    }
-                });
-                history.markGnosisOnly(uuid, id);
-                history.record(uuid, id);
+                boolean held = current.contains(id);
+                // Доступ уже есть. Повторная инициализация нужна только Гнозис-элементу без прогрессии (после reset).
+                if (held && !(history.isGnosisOnly(uuid, id) && !bridge.hasProgress(data, element))) continue;
+                if (!held) history.markGnosisOnly(uuid, id);
+                bridge.dropUninitializedProgress(data, element);
+                grantAsGnosis(bridge, player, element);
                 current.add(id);
                 changed = true;
             }
 
             // 4) Гнозис: снятие только Гнозис-доступа, когда последний Гнозис элемента покинул инвентарь
+            boolean revoked = false;
+            // Стек «на курсоре» при перекладывании удерживает уже выданный доступ (но не выдаёт новый)
+            ResourceLocation carried = GnosisContent.elementOf(player.containerMenu.getCarried());
             for (ResourceLocation id : history.gnosisOnly(uuid)) {
-                if (counts.getOrDefault(id, 0) > 0) continue;
+                if (counts.getOrDefault(id, 0) > 0 || id.equals(carried)) continue;
                 if (current.contains(id)) {
                     Object element = bridge.elementById(id);
                     if (element != null) {
                         bridge.remove(data, element);          // доступ снят; прогрессия сохраняется миксинами
                         changed = true;
+                        revoked = true;
                     }
                 }
                 history.unmarkGnosisOnly(uuid, id);
             }
 
+            if (revoked) bridge.afterRevoke(player, data);
             if (changed) bridge.markDirty(player);
         } catch (ReflectiveOperationException | RuntimeException e) {
             AvatarCompat.fail("сверка доступа игрока " + player.getGameProfile().getName(), e);
         }
+    }
+
+    private static void grantAsGnosis(AvatarBridge bridge, ServerPlayer player, Object element) {
+        AvatarGuards.runAsGnosisGrant(() -> {
+            try {
+                bridge.grant(player, element);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -206,6 +243,9 @@ public class AvatarAccessManager {
             AvatarHistory history = AvatarHistory.get();
             history.record(player.getUUID(), id);
             history.unmarkGnosisOnly(player.getUUID(), id); // у элемента появился самостоятельный источник
+            // Выполняется в начале grantElement: пустая запись от старой выдачи не должна лишить стартового Insight
+            AvatarBridge bridge = AvatarCompat.bridge();
+            bridge.dropUninitializedProgress(bridge.data(player), element);
         } catch (ReflectiveOperationException | RuntimeException e) {
             AvatarCompat.fail("запись выдачи элемента", e);
         }
@@ -221,7 +261,9 @@ public class AvatarAccessManager {
             for (ResourceLocation id : AvatarHistory.get().acquired(player.getUUID())) { // только история ЭТОГО игрока
                 Object element = bridge.elementById(id);
                 if (element != null && !bridge.elementIds(data).contains(id)) {
-                    bridge.add(data, element); // addElement не перезаписывает существующий прогресс
+                    if (AvatarHistory.get().isGnosisOnly(player.getUUID(), id)) continue;
+                    bridge.dropUninitializedProgress(data, element);
+                    grantAsGnosis(bridge, player, element); // существующий прогресс не перезаписывается
                     changed = true;
                 }
             }
@@ -245,7 +287,9 @@ public class AvatarAccessManager {
             if (spirit <= 0) return; // не Аватар (ни Raava, ни Vaatu) либо уже передан
 
             AvatarHistory history = AvatarHistory.get();
-            for (ResourceLocation id : bridge.elementIds(data)) history.record(player.getUUID(), id); // фиксируем всё до передачи
+            for (ResourceLocation id : bridge.elementIds(data)) { // фиксируем всё, кроме временного, до передачи
+                if (!history.isGnosisOnly(player.getUUID(), id)) history.record(player.getUUID(), id);
+            }
             if (bridge.passOn(player, spirit)) {
                 ExampleMod.LOGGER.info("Root Impact: Аватар (дух {}) игрока {} передан при переходе в призрака.",
                         spirit, player.getGameProfile().getName());

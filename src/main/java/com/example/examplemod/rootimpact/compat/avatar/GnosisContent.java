@@ -51,6 +51,20 @@ public final class GnosisContent {
         return stack;
     }
 
+    /** Значение предиката модели {@code examplemod:element}; 0 — неизвестный элемент. */
+    public static float modelVariant(ItemStack stack) {
+        ResourceLocation id = elementOf(stack);
+        if (id == null || !id.getNamespace().equals(AvatarCompat.MOD_ID)) return 0f;
+        return switch (id.getPath()) {
+            case "air" -> 0.1f;
+            case "fire" -> 0.2f;
+            case "earth" -> 0.3f;
+            case "water" -> 0.4f;
+            case "energybending" -> 0.5f;
+            default -> 0f;
+        };
+    }
+
     /** Элемент, записанный в предмете; null, если это не Гнозис или данные отсутствуют. */
     public static ResourceLocation elementOf(ItemStack stack) {
         if (stack.isEmpty() || !stack.is(GNOSIS.get())) return null;

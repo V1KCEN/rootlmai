@@ -1,5 +1,8 @@
 package com.example.examplemod;
 
+import com.example.examplemod.rootimpact.compat.avatar.GnosisContent;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -23,6 +26,10 @@ public class ExampleModClient {
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
+        // Выбор модели Гнозиса по компоненту элемента (механизм item overrides 1.21.1)
+        event.enqueueWork(() -> ItemProperties.register(GnosisContent.GNOSIS.get(),
+                ResourceLocation.fromNamespaceAndPath(ExampleMod.MODID, "element"),
+                (stack, level, entity, seed) -> GnosisContent.modelVariant(stack)));
         ExampleMod.LOGGER.info("Root Impact: клиентская инициализация завершена.");
     }
 }

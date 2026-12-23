@@ -69,7 +69,7 @@ public final class AvatarCommands {
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "element");
         AvatarBridge bridge = AvatarCompat.bridge();
         try {
-            if (bridge == null || bridge.elementById(id) == null) {
+            if (bridge == null || !AvatarAccessManager.GNOSIS_ELEMENTS.contains(id) || bridge.elementById(id) == null) {
                 ctx.getSource().sendFailure(Component.literal("Неизвестный элемент Avatar: " + id));
                 return 0;
             }
