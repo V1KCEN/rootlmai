@@ -75,6 +75,9 @@ public final class AvatarCompat {
             AvatarCarryAloftSync.audit();
             // Bending Severing: подтверждение хука «только Tier I, 5 Insight» (не бросает исключений).
             AvatarSeveringTier.audit();
+            // Raava: deterministic selection instead of the random roll.
+            RaavaSelectionHooks.register();
+            KohDialogueHooks.register();
         }
     }
 

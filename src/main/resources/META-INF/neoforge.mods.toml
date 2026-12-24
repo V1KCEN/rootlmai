@@ -58,6 +58,12 @@ config="${mod_id}.mixins.json"
 [[mixins]]
 config="${mod_id}.carryaloft.mixins.json"
 
+[[mixins]]
+config="${mod_id}.raava.mixins.json"
+
+[[mixins]]
+config="${mod_id}.koh.mixins.json"
+
 # Опциональный конфиг совместимости с Avatar: Bending Arts (Bending Severing: только Tier I, 5 Insight). required=false;
 # проверку применения делает плагин конфига. Мод Avatar не нужен: цель помечена @Pseudo.
 [[mixins]]
@@ -117,3 +123,11 @@ config="${mod_id}.ghostbending.mixins.json"
 # stop your mod loading on the server for example.
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
+
+# Optional: only so that our lang files load after Avatar and can rename Koh.
+[[dependencies.${mod_id}]]
+    modId="avatarmod"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

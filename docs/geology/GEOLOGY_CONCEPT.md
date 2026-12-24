@@ -444,7 +444,7 @@ Recommended implementation order:
 4. Create deterministic independent maps for each ore.
 5. Produce a visual geological map export for testing.
 6. Implement ordinary vein generation.
-7. Implement large deposits.
+7. Implement large deposits. 
 8. Implement exceptional deposits.
 9. Add surface mineral samples and prospecting.
 10. Implement the administrator geological map.
