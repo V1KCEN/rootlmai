@@ -1,5 +1,50 @@
-# Disable autocrlf on generated files, they always generate with LF
-# Add any extra files or paths here to make git stop saying they
-# are changed when only line endings change.
-src/generated/**/.cache/* text eol=lf
-src/generated/**/*.json text eol=lf
+# ============================================================
+# ROOT IMPACT — Archive exclusions
+# These files remain in Git but are omitted from git archive.
+# ============================================================
+
+# Build output and Gradle cache
+/.gradle/ export-ignore
+/build/ export-ignore
+/bin/ export-ignore
+
+# Runtime environments and generated game data
+/run/ export-ignore
+/run-data/ export-ignore
+
+# Development tools
+/.vscode/ export-ignore
+/.idea/ export-ignore
+/.continue/ export-ignore
+
+# Temporary development and AI archives
+/dev-logs/ export-ignore
+/AI_TASKS/archive/ export-ignore
+
+# Decompiled/reference NeoForge sources
+/net/ export-ignore
+/META-INF/ export-ignore
+
+# Diagnostic build logs and temporary reports
+/build3.err export-ignore
+/build_check_err.txt export-ignore
+/build_check_out.txt export-ignore
+/compile.txt export-ignore
+/compile_attempt.txt export-ignore
+/compile_full.txt export-ignore
+/compile_full2.txt export-ignore
+/compile_out.txt export-ignore
+/compile_output.txt export-ignore
+/compile_test.txt export-ignore
+/errors.txt export-ignore
+/gradle_output.txt export-ignore
+
+# Decompiled inspection and backup files
+/jar_contents.txt export-ignore
+/LivingEntity_disasm.txt export-ignore
+/mixin_backup.txt export-ignore
+/test.txt export-ignore
+
+# Temporary source archives
+/gradle.zip export-ignore
+/src.zip export-ignore
