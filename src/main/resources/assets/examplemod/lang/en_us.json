@@ -92,5 +92,14 @@
   "item.examplemod.last_chance.ingredients": "Netherite Ingot",
   "item.examplemod.last_chance.upgrade_description": "Last Chance Armor",
   "item.examplemod.last_chance.base_slot_description": "Armor to upgrade",
-  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot"
+  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot",
+  "item.examplemod.full_moon_calendar": "Full Moon Calendar",
+  "tooltip.examplemod.full_moon_calendar.description": "Shows the number of in-game days until AvatarMod’s next full-moon night.",
+  "tooltip.examplemod.full_moon_calendar.requires_avatar": "Avatar: Bending Arts is required for the lunar calculation.",
+  "tooltip.examplemod.full_moon_calendar.no_world": "Open this item in a world to read its lunar calendar.",
+  "tooltip.examplemod.full_moon_calendar.no_lunar_cycle": "The lunar cycle does not apply in this dimension.",
+  "tooltip.examplemod.full_moon_calendar.full_moon_tonight": "Full moon tonight.",
+  "tooltip.examplemod.full_moon_calendar.days.one": "Until the next full moon: %s in-game day.",
+  "tooltip.examplemod.full_moon_calendar.days.few": "Until the next full moon: %s in-game days.",
+  "tooltip.examplemod.full_moon_calendar.days.many": "Until the next full moon: %s in-game days."
 }

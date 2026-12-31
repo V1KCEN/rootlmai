@@ -68,7 +68,7 @@ config="${mod_id}.koh.mixins.json"
 [[mixins]]
 config="${mod_id}.bison.mixins.json"
 
-# Опциональный конфиг совместимости с Avatar: Bending Arts (Bending Severing: только Tier I, 5 Insight). required=false;
+# Опциональный конфиг совместимости с Avatar: Bending Arts (Bloodbending: Yakone’s Curse 7 Insight; Bending Severing 14 Insight). required=false;
 # проверку применения делает плагин конфига. Мод Avatar не нужен: цель помечена @Pseudo.
 [[mixins]]
 config="${mod_id}.severing.mixins.json"

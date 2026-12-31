@@ -1,0 +1,549 @@
+diff --git a/HANDOFF_BLOODBENDING_FULL_MOON_CALENDAR.md b/HANDOFF_BLOODBENDING_FULL_MOON_CALENDAR.md
+new file mode 100644
+index 0000000..591c277
+--- /dev/null
++++ b/HANDOFF_BLOODBENDING_FULL_MOON_CALENDAR.md
+@@ -0,0 +1,133 @@
++# ROOT IMPACT — Bloodbending Costs and Full Moon Calendar Handoff
++
++## Scope and explicit omission
++
++This handoff records the two feature groups implemented in this source snapshot. The Glider Staff progression/acquisition group is **not implemented** in this deliverable. No Glider Staff starting-grant, recipe, village-loot, blueprint, or Aero Core changes are included. The existing AvatarMod item and its existing acquisition behaviour remain untouched by this patch. This is an explicit scope limitation, not a completed or partially implemented feature.
++
++## Environment
++
++- Minecraft 1.21.1
++- NeoForge 21.1.x
++- Java 21
++- AvatarMod 0.4.0.1 supplied JAR inspected; its embedded mod version is `0.1.0`.
++- AvatarMod remains optional. No AvatarMod classes are imported by common calendar/item code, and the original JAR was not modified.
++
++## 1. Bloodbending Insight costs
++
++### Exact registry identifiers
++
++- `avatarmod:yakones_curse`
++- `avatarmod:bending_severing`
++
++### Actual source findings
++
++The supplied JAR registers both techniques in `com.avatarmod.bending.technique.Techniques`.
++
++- `YakonesCurse()` builds its node with initial cost array `[5]`.
++- `BendingSevering()` builds its node with cost array `[4, 2]`, so it has two tiers. The first array value is the Tier I unlock price; the second is the Tier II upgrade price.
++
++The Bending Scroll UI reads `TreeNode.cost(nextTier)`. The server-side purchase path in `Progression.learnBlocker(...)` compares Insight against the same `TreeNode.cost(nextTier)`, and `Progression.learn(...)` subtracts that same value from `ElementProgress.insight` before setting the new tier. This makes the node cost the correct shared point to modify; changing only translations or UI text would not have been sufficient.
++
++### Implemented values
++
++| Technique | New cost array | Result |
++|---|---:|---|
++| `avatarmod:yakones_curse` | `[7]` | Tier I unlock costs 7 Insight |
++| `avatarmod:bending_severing` | `[14, 2]` | Tier I unlock costs 14 Insight; original Tier II upgrade cost remains 2 |
++
++Both mixins modify only the cost-array argument passed to the verified node factory call in the respective technique constructor. The other node fields are not changed. The Severing mixin no longer removes Tier II.
++
++The existing optional `examplemod.severing.mixins.json` configuration now includes both mixins. Runtime verification in `AvatarSeveringTier.verifyRuntime()` checks the live registry node values and logs a warning if either value differs from the intended cost. The existing mixin plugin still bytecode-verifies the Bending Severing hook; Yakone's Curse is checked against the initialized registry at server start.
++
++## 2. Full Moon Calendar
++
++### Registered item and recipe
++
++- Item ID: `examplemod:full_moon_calendar`
++- English name: Full Moon Calendar
++- Russian name: Календарь полнолуний
++- Creative tab: Tools & Utilities
++- Recipe: shaped crafting recipe using four paper, one clock, and one amethyst shard.
++- Model: generated item model referencing `examplemod:item/full_moon_calendar`.
++- Texture: 16×16 RGBA PNG.
++
++### Calculation source and compatibility decision
++
++The supplied AvatarMod 0.4.0.1 bytecode for `com.avatarmod.bending.blood.Bloodbending.fullMoon(Level)` was inspected. Its actual lunar predicate is:
++
++1. `Level.dimensionType().hasSkyLight()` must be true.
++2. `Level.dimensionType().hasFixedTime()` must be false.
++3. `Math.floorMod(Level.getDayTime(), 24000L)` must be in `[13000, 23000)`.
++4. `Level.getMoonPhase()` must be `0` (full moon).
++
++The method first checks AvatarMod's `bloodbendingNeedsTheFullMoon` config and returns `true` unconditionally when that config is disabled. That makes `Bloodbending.fullMoon(Level)` unsuitable as a pure calendar forecast: its result can mean “the configuration allows bloodbending” rather than “the current moon phase is full”. The calendar therefore reproduces the verified time/dimension predicate and uses Minecraft's `Level.getMoonPhase()` — the same world-backed phase accessor that AvatarMod itself calls — rather than the config-gated boolean method.
++
++The moon phase is a repeating eight-day sequence, with phase `0` representing the full moon. The calendar calculates the next phase-0 day from the current `Level`'s own `getDayTime()` and `getMoonPhase()` values. It reports “Full moon tonight” while phase 0 has not passed the end of AvatarMod's visibility window; after tick 23000, the next full moon is eight in-game days away.
++
++### Dimension, world, and synchronization behaviour
++
++- The tooltip reads the current world from NeoForge's `Item.TooltipContext.level()`; it has no global cached day counter.
++- Each world/dimension is evaluated using its own current Level instance and day time.
++- The client tooltip is recomputed from the current world state. World day time is synchronized through Minecraft's normal server-to-client time synchronization; this implementation adds no custom network payload or arbitrary tick delay.
++- Dimensions without skylight or with fixed time display a “lunar cycle unavailable” message, matching AvatarMod's dimension gate.
++- If AvatarMod is absent, `ModList` is checked before any Avatar integration is attempted and the tooltip says that Avatar: Bending Arts is required. No Avatar classes are loaded or linked from the item class.
++- If no world is available to the tooltip context, the item displays a neutral no-world message.
++
++### Tooltip localisation
++
++The item has localized English and Russian description/status lines. The Russian day-count forms distinguish:
++
++- 1: `игровой день`
++- 2–4: `игровых дня`
++- 5–8: `игровых дней`
++
++The possible forecast range is 1–8 days, so these forms cover the complete range without a locale-dependent client-only API.
++
++## 3. Files modified
++
++- `src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java` — changes the node costs to `[14, 2]`, preserving both tiers.
++- `src/main/java/com/example/examplemod/mixin/avatar/YakonesCurseCostMixin.java` — new optional constructor-argument mixin changing `[5]` to `[7]`.
++- `src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java` — updates the Bloodbending compatibility audit comment.
++- `src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java` — updates expected costs and checks both live technique nodes.
++- `src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarMoonCalendar.java` — new optional, Avatar-safe lunar calculation adapter.
++- `src/main/java/com/example/examplemod/rootimpact/content/FullMoonCalendarItem.java` — new dynamic tooltip item.
++- `src/main/java/com/example/examplemod/rootimpact/content/ModContent.java` — registers the calendar and adds it to Tools & Utilities.
++- `src/main/resources/META-INF/neoforge.mods.toml` — updates the optional mixin configuration description.
++- `src/main/resources/examplemod.severing.mixins.json` — adds the Yakone's Curse cost mixin.
++- `src/main/resources/assets/examplemod/lang/en_us.json` — calendar translations.
++- `src/main/resources/assets/examplemod/lang/ru_ru.json` — calendar translations.
++- `src/main/resources/assets/examplemod/models/item/full_moon_calendar.json` — item model.
++- `src/main/resources/assets/examplemod/textures/item/full_moon_calendar.png` — item texture.
++- `src/main/resources/data/examplemod/recipe/full_moon_calendar.json` — crafting recipe.
++
++No other source/resource files are changed by this patch. No AvatarMod JAR files are changed.
++
++## 4. Compatibility risks and limitations
++
++- The mixin targets are tied to the constructor bytecode and node-factory call descriptors verified in AvatarMod 0.4.0.1. A future AvatarMod update that changes either constructor shape may cause the optional mixin not to apply. The live registry check logs mismatches but does not force the mod to crash.
++- Bending Severing's Tier II price is intentionally preserved at 2; only the initial unlock price changes to 14.
++- The Full Moon Calendar follows the lunar predicate verified in AvatarMod 0.4.0.1. If AvatarMod changes its phase window, dimension gates, or phase numbering in a later release, the adapter must be re-audited.
++- The calendar cannot forecast while no world is present in tooltip context. It displays the localized no-world message instead.
++- The Glider Staff feature group is not part of this patch, as stated above.
++
++## 5. Tests and verification actually performed
++
++### Performed
++
++- Inspected AvatarMod 0.4.0.1 bytecode with `javap` for `Techniques`, `YakonesCurse`, `BendingSevering`, `Progression`, `TreeNode`, `BendingScrollScreen`, and `Bloodbending`.
++- Confirmed the two exact technique IDs and original node cost arrays `[5]` and `[4, 2]`.
++- Confirmed the Bending Scroll reads `TreeNode.cost(nextTier)`.
++- Confirmed the server-side learn path checks Insight against `TreeNode.cost(nextTier)` and subtracts that same amount from the player's Insight.
++- Confirmed the AvatarMod lunar phase/time/dimension predicate from `Bloodbending.fullMoon(Level)` bytecode.
++- Parsed the modified mixin configuration, language JSON files, item model JSON, and recipe JSON successfully.
++- Verified all required calendar translation keys exist in both locales.
++- Verified the calendar texture is a 16×16 RGBA PNG.
++- Ran static lunar-cycle cases for phase 0 before/within/after the night window and for phases 1–7, including the 8-day wrap.
++- Confirmed by directory diff that only the 14 files listed above are modified or created.
++
++### Not performed
++
++- No Minecraft client/server was launched, so no in-game tooltip, recipe crafting, multiplayer synchronization, or missing-Avatar runtime test was performed.
++- No Java compilation or Gradle build completed. Both `bash gradlew compileJava --no-daemon --stacktrace` and `bash gradlew build --no-daemon` stopped before Gradle could start because the wrapper could not resolve `services.gradle.org` (`java.net.UnknownHostException`). The configured wrapper requires Gradle 9.2.1, and that distribution is not available locally in this environment.
++
++Do not treat this patch as a verified successful build or an in-game-tested release.
+diff --git a/src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java b/src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java
+index bd567fb..ff6718c 100644
+--- a/src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java
++++ b/src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java
+@@ -6,9 +6,9 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.ModifyArg;
+ 
+ /**
+- * Bending Severing: только Tier I, цена 5 Insight. Живёт в опциональном конфиге {@code examplemod.severing.mixins.json}.
++ * Bending Severing: сохраняет оба исходных тира; цена разблокировки Tier I — 14 Insight. Живёт в опциональном конфиге {@code examplemod.severing.mixins.json}.
+  * <p>
+- * Цель проверена по байткоду avatarmod 0.1.0: конструктор {@code BendingSevering()} вызывает
++ * Цель проверена по байткоду AvatarMod 0.4.0.1: конструктор {@code BendingSevering()} вызывает
+  * {@code node(1, 1, "organ_crush", 2, 12, new int[]{4, 2}, 0)} (статический помощник {@code BloodTechnique.node}, в пуле констант
+  * владелец {@code BendingSevering}) и передаёт результат в {@code super(...)}. {@code Technique.maxTier()} равен
+  * {@code min(4, node.costs().length)}, а {@code Progression}, {@code ElementProgress}, команды и экран свитка (клиент)
+@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
+  * цен, индекс 5): остальные шесть аргументов (колонка, ряд, требование, его тир, мин. уровень, стартовый тир) остаются
+  * исходными — узел не пересобирается по догадке. Один и тот же байткод работает и на сервере, и на клиенте.
+  * <p>
+- * Обработчик статический: вызов стоит до {@code super(...)}. Число 5 продублировано в {@code AvatarSeveringTier} для проверки
++ * Обработчик статический: вызов стоит до {@code super(...)}. Цена 14 продублирована в {@code AvatarSeveringTier} для проверки
+  * на старте. {@code require = 0}: промах не роняет игру, его ловит плагин конфига (см. {@code AvatarSeveringMixinPlugin}).
+  */
+ @Pseudo
+@@ -28,6 +28,6 @@ public abstract class BendingSeveringTierMixin {
+                     target = "Lcom/avatarmod/bending/blood/BendingSevering;node(IILjava/lang/String;II[II)Lcom/avatarmod/bending/technique/TreeNode;"),
+             index = 5, remap = false, require = 0)
+     private static int[] root$severingCosts(int[] originalCosts) {
+-        return new int[] {5};
++        return new int[] {14, 2};
+     }
+ }
+diff --git a/src/main/java/com/example/examplemod/mixin/avatar/YakonesCurseCostMixin.java b/src/main/java/com/example/examplemod/mixin/avatar/YakonesCurseCostMixin.java
+new file mode 100644
+index 0000000..0eaf62a
+--- /dev/null
++++ b/src/main/java/com/example/examplemod/mixin/avatar/YakonesCurseCostMixin.java
+@@ -0,0 +1,20 @@
++package com.example.examplemod.mixin.avatar;
++
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Pseudo;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.ModifyArg;
++
++/** Sets only Yakone's Curse's initial Insight unlock cost; its node layout and prerequisites remain unchanged. */
++@Pseudo
++@Mixin(targets = "com.avatarmod.bending.blood.YakonesCurse", remap = false)
++public abstract class YakonesCurseCostMixin {
++
++    @ModifyArg(method = "<init>()V",
++            at = @At(value = "INVOKE",
++                    target = "Lcom/avatarmod/bending/blood/YakonesCurse;node(IILjava/lang/String;II[II)Lcom/avatarmod/bending/technique/TreeNode;"),
++            index = 5, remap = false, require = 0)
++    private static int[] root$yakonesCurseCost(int[] originalCosts) {
++        return new int[] {7};
++    }
++}
+diff --git a/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java
+index 32147d0..4fe96a4 100644
+--- a/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java
++++ b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java
+@@ -81,7 +81,7 @@ public final class AvatarCompat {
+         if (bridge != null) {
+             // Проверка, что хук синхронизации пассажиров Carry Aloft применён (не бросает исключений).
+             AvatarCarryAloftSync.audit();
+-            // Bending Severing: подтверждение хука «только Tier I, 5 Insight» (не бросает исключений).
++            // Bloodbending: подтверждение хука стоимости Bending Severing и последующая runtime-проверка Yakone's Curse (не бросает исключений).
+             AvatarSeveringTier.audit();
+             // Raava: deterministic selection instead of the random roll.
+             RaavaSelectionHooks.register();
+diff --git a/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarMoonCalendar.java b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarMoonCalendar.java
+new file mode 100644
+index 0000000..da7b3bd
+--- /dev/null
++++ b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarMoonCalendar.java
+@@ -0,0 +1,62 @@
++package com.example.examplemod.rootimpact.compat.avatar;
++
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.dimension.DimensionType;
++import net.neoforged.fml.ModList;
++
++/**
++ * Optional adapter for the Full Moon Calendar. AvatarMod 0.4.0.1's Bloodbending.fullMoon(Level)
++ * is not a pure phase query: it returns true unconditionally when its bloodbendingNeedsTheFullMoon
++ * config is disabled. The calendar therefore mirrors the verified phase/time predicate from that
++ * method, using Level.getMoonPhase(), which is the same world-backed phase value AvatarMod reads.
++ * No Avatar class is referenced, so this adapter is safe when AvatarMod is absent.
++ */
++public final class AvatarMoonCalendar {
++    public enum Status {
++        AVATAR_MISSING, WORLD_MISSING, LUNAR_CYCLE_UNAVAILABLE, FULL_MOON_TONIGHT, DAYS_REMAINING
++    }
++
++    public record Reading(Status status, int days) {
++        public static Reading of(Status status) { return new Reading(status, 0); }
++    }
++
++    private static final String AVATAR_MOD_ID = "avatarmod";
++    private static final long DAY_TICKS = 24_000L;
++    private static final long FULL_MOON_END = 23_000L;
++    private static final int MOON_PHASES = 8;
++
++    private AvatarMoonCalendar() {
++    }
++
++    public static Reading read(Level level) {
++        if (!ModList.get().isLoaded(AVATAR_MOD_ID)) {
++            return Reading.of(Status.AVATAR_MISSING);
++        }
++        if (level == null) {
++            return Reading.of(Status.WORLD_MISSING);
++        }
++
++        DimensionType dimension = level.dimensionType();
++        // Exact dimension gates from AvatarMod 0.4.0.1 Bloodbending.fullMoon(Level):
++        // hasSkyLight must be true and hasFixedTime must be false.
++        if (!dimension.hasSkyLight() || dimension.hasFixedTime()) {
++            return Reading.of(Status.LUNAR_CYCLE_UNAVAILABLE);
++        }
++
++        long timeOfDay = Math.floorMod(level.getDayTime(), DAY_TICKS);
++        int phase = level.getMoonPhase(); // phase 0 is full moon; this is the same Level value AvatarMod reads.
++
++        // AvatarMod's full-moon window is [13000, 23000) ticks of the day.
++        // If phase 0 has not yet passed 23000, the full moon is tonight (or currently visible).
++        if (phase == 0 && timeOfDay < FULL_MOON_END) {
++            return Reading.of(Status.FULL_MOON_TONIGHT);
++        }
++
++        int days = Math.floorMod(MOON_PHASES - phase, MOON_PHASES);
++        if (days == 0) {
++            // Phase 0 has already passed its visibility window; the next phase-0 night is one full cycle away.
++            days = MOON_PHASES;
++        }
++        return new Reading(Status.DAYS_REMAINING, days);
++    }
++}
+diff --git a/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java
+index a01bdcd..fd9ec3b 100644
+--- a/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java
++++ b/src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java
+@@ -7,7 +7,7 @@ import java.lang.reflect.Method;
+ import java.util.Arrays;
+ 
+ /**
+- * Проверки функции «Bending Severing: только Tier I, цена 5 Insight». Сама правка — миксин {@code BendingSeveringTierMixin};
++ * Проверки функции «Bloodbending: Yakone’s Curse costs 7 Insight; Bending Severing unlocks at 14 Insight and retains its Tier II upgrade cost». Сама правка — миксин {@code BendingSeveringTierMixin};
+  * здесь только диагностика, без импортов {@code com.avatarmod.*} (всё через рефлексию). Ничего не отключает: если миксин не
+  * применился, Avatar просто работает как раньше, а в лог пишется понятное предупреждение.
+  */
+@@ -16,7 +16,9 @@ final class AvatarSeveringTier {
+     private static final String SEVERING_CLASS = "com.avatarmod.bending.blood.BendingSevering";
+     private static final String TECHNIQUES_CLASS = "com.avatarmod.bending.technique.Techniques";
+     /** Должно совпадать с литералом в {@code BendingSeveringTierMixin}. */
+-    private static final int EXPECTED_COST = 5;
++    private static final int EXPECTED_COST = 14;
++    private static final int EXPECTED_UPGRADE_COST = 2;
++    private static final int EXPECTED_YAKONES_COST = 7;
+ 
+     private AvatarSeveringTier() {
+     }
+@@ -28,13 +30,13 @@ final class AvatarSeveringTier {
+             Class.forName(SEVERING_CLASS, false, AvatarSeveringTier.class.getClassLoader());
+             Boolean ok = AvatarSeveringMixinPlugin.verified();
+             if (ok == null || !ok) {
+-                ExampleMod.LOGGER.warn("Root Impact: ограничение Bending Severing (Tier I, {} Insight) НЕ активно: {}. "
++                ExampleMod.LOGGER.warn("Root Impact: изменение стоимости Bending Severing ({} Insight) НЕ подтверждено: {}. "
+                                 + "Avatar работает без изменений; остальная совместимость работает. Смотрите предупреждения Mixin о конфиге {}.",
+                         EXPECTED_COST, ok == null ? "проверка плагина не выполнялась" : AvatarSeveringMixinPlugin.detail(),
+                         "examplemod.severing.mixins.json");
+                 return;
+             }
+-            ExampleMod.LOGGER.info("Root Impact: Bending Severing — хук подтверждён байткодом ({}).", AvatarSeveringMixinPlugin.detail());
++            ExampleMod.LOGGER.info("Root Impact: Bloodbending price hook — Bending Severing хук подтверждён байткодом ({}).", AvatarSeveringMixinPlugin.detail());
+         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+             ExampleMod.LOGGER.warn("Root Impact: ограничение Bending Severing НЕ активно — класс {} недоступен или не совпал с ожидаемым. "
+                     + "Остальная совместимость с Avatar работает.", SEVERING_CLASS, e);
+@@ -68,18 +70,34 @@ final class AvatarSeveringTier {
+             int minLevel = (int) node.getClass().getMethod("minLevel").invoke(node);
+             int startingTier = (int) node.getClass().getMethod("startingTier").invoke(node);
+ 
+-            boolean tiers = maxTier == 1 && tier1 == EXPECTED_COST && tier2 == 0 && Arrays.equals(costs, new int[] {EXPECTED_COST});
+-            // Исходные значения узла из байткода avatarmod 0.1.0 (колонка 1, ряд 1, organ_crush tier 2, уровень 12, стартовый тир 0).
++            boolean tiers = maxTier == 2 && tier1 == EXPECTED_COST && tier2 == EXPECTED_UPGRADE_COST
++                    && Arrays.equals(costs, new int[] {EXPECTED_COST, EXPECTED_UPGRADE_COST});
++            // Исходные значения узла из байткода AvatarMod 0.4.0.1 (колонка 1, ряд 1, organ_crush tier 2, уровень 12, стартовый тир 0).
+             boolean untouched = column == 1 && row == 1 && requires != null && requires.toString().equals("avatarmod:organ_crush")
+                     && requiresTier == 2 && minLevel == 12 && startingTier == 0;
+             if (tiers && untouched) {
+-                ExampleMod.LOGGER.info("Root Impact: Bending Severing проверен на запущенном сервере: maxTier=1, cost(1)={}, cost(2)={}, "
++                ExampleMod.LOGGER.info("Root Impact: Bending Severing проверен на запущенном сервере: maxTier=2, cost(1)={}, cost(2)={}, "
+                         + "остальные свойства узла исходные.", tier1, tier2);
+             } else {
+                 ExampleMod.LOGGER.warn("Root Impact: Bending Severing НЕ соответствует ожиданию: maxTier={} costs={} cost(1)={} cost(2)={}; "
+                                 + "узел: column={} row={} requires={} requiresTier={} minLevel={} startingTier={}.",
+                         maxTier, Arrays.toString(costs), tier1, tier2, column, row, requires, requiresTier, minLevel, startingTier);
+             }
++
++            Object yakones = techniques.getMethod("get", ResourceLocation.class)
++                    .invoke(null, ResourceLocation.fromNamespaceAndPath(AvatarCompat.MOD_ID, "yakones_curse"));
++            if (yakones == null) {
++                ExampleMod.LOGGER.warn("Root Impact: техника avatarmod:yakones_curse не найдена в реестре.");
++            } else {
++                Object yakonesNode = yakones.getClass().getMethod("node").invoke(yakones);
++                int yakonesCost = (int) yakonesNode.getClass().getMethod("cost", int.class).invoke(yakonesNode, 1);
++                int[] yakonesCosts = (int[]) yakonesNode.getClass().getMethod("costs").invoke(yakonesNode);
++                if (yakonesCost == EXPECTED_YAKONES_COST && Arrays.equals(yakonesCosts, new int[] {EXPECTED_YAKONES_COST})) {
++                    ExampleMod.LOGGER.info("Root Impact: Yakone's Curse проверена на запущенном сервере: unlock cost={} Insight.", yakonesCost);
++                } else {
++                    ExampleMod.LOGGER.warn("Root Impact: Yakone's Curse cost mismatch: cost(1)={} costs={}.", yakonesCost, Arrays.toString(yakonesCosts));
++                }
++            }
+         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+             ExampleMod.LOGGER.warn("Root Impact: проверка Bending Severing на запущенном сервере не выполнена.", e);
+         }
+diff --git a/src/main/java/com/example/examplemod/rootimpact/content/FullMoonCalendarItem.java b/src/main/java/com/example/examplemod/rootimpact/content/FullMoonCalendarItem.java
+new file mode 100644
+index 0000000..d060fbf
+--- /dev/null
++++ b/src/main/java/com/example/examplemod/rootimpact/content/FullMoonCalendarItem.java
+@@ -0,0 +1,47 @@
++package com.example.examplemod.rootimpact.content;
++
++import com.example.examplemod.rootimpact.compat.avatar.AvatarMoonCalendar;
++import net.minecraft.ChatFormatting;
++import net.minecraft.network.chat.Component;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.TooltipFlag;
++
++import java.util.List;
++
++/** Displays a live, world-time-based forecast of AvatarMod's full-moon night. */
++public final class FullMoonCalendarItem extends Item {
++    public FullMoonCalendarItem(Properties properties) {
++        super(properties);
++    }
++
++    @Override
++    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
++        tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.description")
++                .withStyle(ChatFormatting.GRAY));
++
++        AvatarMoonCalendar.Reading reading = AvatarMoonCalendar.read(context.level());
++        switch (reading.status()) {
++            case AVATAR_MISSING -> tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.requires_avatar")
++                    .withStyle(ChatFormatting.RED));
++            case WORLD_MISSING -> tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.no_world")
++                    .withStyle(ChatFormatting.GRAY));
++            case LUNAR_CYCLE_UNAVAILABLE -> tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.no_lunar_cycle")
++                    .withStyle(ChatFormatting.GRAY));
++            case FULL_MOON_TONIGHT -> tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.full_moon_tonight")
++                    .withStyle(ChatFormatting.AQUA));
++            case DAYS_REMAINING -> {
++                int days = reading.days();
++                String key = days == 1 ? "one" : russianFew(days) ? "few" : "many";
++                tooltip.add(Component.translatable("tooltip.examplemod.full_moon_calendar.days." + key, days)
++                        .withStyle(ChatFormatting.AQUA));
++            }
++        }
++    }
++
++    private static boolean russianFew(int value) {
++        int lastTwo = value % 100;
++        int last = value % 10;
++        return lastTwo < 11 || lastTwo > 14 ? last >= 2 && last <= 4 : false;
++    }
++}
+diff --git a/src/main/java/com/example/examplemod/rootimpact/content/ModContent.java b/src/main/java/com/example/examplemod/rootimpact/content/ModContent.java
+index fad792d..86c562f 100644
+--- a/src/main/java/com/example/examplemod/rootimpact/content/ModContent.java
++++ b/src/main/java/com/example/examplemod/rootimpact/content/ModContent.java
+@@ -68,6 +68,10 @@ public final class ModContent {
+     public static final DeferredItem<Item> REVELATION_POWDER = ITEMS.registerItem(
+             "revelation_powder", RevelationPowderItem::new, new Item.Properties().stacksTo(16));
+ 
++    /** Календарь полнолуний: показывает прогноз на основе времени текущего мира и AvatarMod. */
++    public static final DeferredItem<Item> FULL_MOON_CALENDAR = ITEMS.registerItem(
++            "full_moon_calendar", FullMoonCalendarItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
++
+     /** Снаряд брошенного порошка разоблачения. */
+     public static final net.neoforged.neoforge.registries.DeferredHolder<EntityType<?>, EntityType<RevelationPowderEntity>> REVELATION_POWDER_ENTITY =
+             ENTITIES.register("revelation_powder", () -> EntityType.Builder.<RevelationPowderEntity>of(RevelationPowderEntity::new, MobCategory.MISC)
+@@ -85,6 +89,7 @@ public final class ModContent {
+             event.accept(TRACKER_POWDER.get());
+             event.accept(FINGERPRINT_POWDER.get());
+             event.accept(REVELATION_POWDER.get());
++            event.accept(FULL_MOON_CALENDAR.get());
+         }
+     }
+ 
+diff --git a/src/main/resources/META-INF/neoforge.mods.toml b/src/main/resources/META-INF/neoforge.mods.toml
+index b162b35..4d2b926 100644
+--- a/src/main/resources/META-INF/neoforge.mods.toml
++++ b/src/main/resources/META-INF/neoforge.mods.toml
+@@ -68,7 +68,7 @@ config="${mod_id}.koh.mixins.json"
+ [[mixins]]
+ config="${mod_id}.bison.mixins.json"
+ 
+-# Опциональный конфиг совместимости с Avatar: Bending Arts (Bending Severing: только Tier I, 5 Insight). required=false;
++# Опциональный конфиг совместимости с Avatar: Bending Arts (Bloodbending: Yakone’s Curse 7 Insight; Bending Severing 14 Insight). required=false;
+ # проверку применения делает плагин конфига. Мод Avatar не нужен: цель помечена @Pseudo.
+ [[mixins]]
+ config="${mod_id}.severing.mixins.json"
+diff --git a/src/main/resources/assets/examplemod/lang/en_us.json b/src/main/resources/assets/examplemod/lang/en_us.json
+index 8160024..8b36c36 100644
+--- a/src/main/resources/assets/examplemod/lang/en_us.json
++++ b/src/main/resources/assets/examplemod/lang/en_us.json
+@@ -92,5 +92,14 @@
+   "item.examplemod.last_chance.ingredients": "Netherite Ingot",
+   "item.examplemod.last_chance.upgrade_description": "Last Chance Armor",
+   "item.examplemod.last_chance.base_slot_description": "Armor to upgrade",
+-  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot"
++  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot",
++  "item.examplemod.full_moon_calendar": "Full Moon Calendar",
++  "tooltip.examplemod.full_moon_calendar.description": "Shows the number of in-game days until AvatarMod’s next full-moon night.",
++  "tooltip.examplemod.full_moon_calendar.requires_avatar": "Avatar: Bending Arts is required for the lunar calculation.",
++  "tooltip.examplemod.full_moon_calendar.no_world": "Open this item in a world to read its lunar calendar.",
++  "tooltip.examplemod.full_moon_calendar.no_lunar_cycle": "The lunar cycle does not apply in this dimension.",
++  "tooltip.examplemod.full_moon_calendar.full_moon_tonight": "Full moon tonight.",
++  "tooltip.examplemod.full_moon_calendar.days.one": "Until the next full moon: %s in-game day.",
++  "tooltip.examplemod.full_moon_calendar.days.few": "Until the next full moon: %s in-game days.",
++  "tooltip.examplemod.full_moon_calendar.days.many": "Until the next full moon: %s in-game days."
+ }
+diff --git a/src/main/resources/assets/examplemod/lang/ru_ru.json b/src/main/resources/assets/examplemod/lang/ru_ru.json
+index fdfbd00..a34853a 100644
+--- a/src/main/resources/assets/examplemod/lang/ru_ru.json
++++ b/src/main/resources/assets/examplemod/lang/ru_ru.json
+@@ -92,5 +92,14 @@
+   "item.examplemod.last_chance.ingredients": "Незеритовый слиток",
+   "item.examplemod.last_chance.upgrade_description": "Броня «Последний шанс»",
+   "item.examplemod.last_chance.base_slot_description": "Улучшаемая броня",
+-  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток"
++  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток",
++  "item.examplemod.full_moon_calendar": "Календарь полнолуний",
++  "tooltip.examplemod.full_moon_calendar.description": "Показывает, сколько игровых дней осталось до следующего полнолуния по циклу AvatarMod.",
++  "tooltip.examplemod.full_moon_calendar.requires_avatar": "Для расчёта лунного цикла требуется Avatar: Bending Arts.",
++  "tooltip.examplemod.full_moon_calendar.no_world": "Откройте предмет в игровом мире, чтобы увидеть календарь.",
++  "tooltip.examplemod.full_moon_calendar.no_lunar_cycle": "В этом измерении лунный цикл не действует.",
++  "tooltip.examplemod.full_moon_calendar.full_moon_tonight": "Полнолуние сегодня ночью.",
++  "tooltip.examplemod.full_moon_calendar.days.one": "До следующего полнолуния: %s игровой день.",
++  "tooltip.examplemod.full_moon_calendar.days.few": "До следующего полнолуния: %s игровых дня.",
++  "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней."
+ }
+diff --git a/src/main/resources/assets/examplemod/models/item/full_moon_calendar.json b/src/main/resources/assets/examplemod/models/item/full_moon_calendar.json
+new file mode 100644
+index 0000000..d25f976
+--- /dev/null
++++ b/src/main/resources/assets/examplemod/models/item/full_moon_calendar.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "examplemod:item/full_moon_calendar"
++  }
++}
+diff --git a/src/main/resources/assets/examplemod/textures/item/full_moon_calendar.png b/src/main/resources/assets/examplemod/textures/item/full_moon_calendar.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..94e999d01cfd1df186b0df9f2b5dfbeeb878f791
+GIT binary patch
+literal 224
+zcmeAS@N?(olHy`uVBq!ia0vp^0wB!61|;P_|4#%`%ROBjLn`JZCrD%*;7Goa_4`lz
+zM(NvoC0=Q7f0!!2Z&$0};f9~xi#j%$8s<sfVGt`hIWt%NW0v1~Blm~N5)JDb1QHIZ
+zSC)RaX-bOVjo2;mh&T7TO54_Me<P0iSl;QE%Y2n`917N0hMAc)T<1RF@Z)us$n*!M
+z49{34e(RQN9FBe$&=&dnNry4Rbny+9?Jpt@h$*x1I`9>KxzNryrDcl5cAoi_TNoMs
+X=339;zRj!!bTWgdtDnm{r-UW|JRw%?
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/data/examplemod/recipe/full_moon_calendar.json b/src/main/resources/data/examplemod/recipe/full_moon_calendar.json
+new file mode 100644
+index 0000000..e4a3df3
+--- /dev/null
++++ b/src/main/resources/data/examplemod/recipe/full_moon_calendar.json
+@@ -0,0 +1,18 @@
++{
++  "type": "minecraft:crafting_shaped",
++  "category": "misc",
++  "pattern": [
++    " P ",
++    "PCP",
++    " A "
++  ],
++  "key": {
++    "P": { "item": "minecraft:paper" },
++    "C": { "item": "minecraft:clock" },
++    "A": { "item": "minecraft:amethyst_shard" }
++  },
++  "result": {
++    "id": "examplemod:full_moon_calendar",
++    "count": 1
++  }
++}
+diff --git a/src/main/resources/examplemod.severing.mixins.json b/src/main/resources/examplemod.severing.mixins.json
+index 5c7e45c..feb9e03 100644
+--- a/src/main/resources/examplemod.severing.mixins.json
++++ b/src/main/resources/examplemod.severing.mixins.json
+@@ -8,6 +8,7 @@
+     "defaultRequire": 0
+   },
+   "mixins": [
+-    "BendingSeveringTierMixin"
++    "BendingSeveringTierMixin",
++    "YakonesCurseCostMixin"
+   ]
+ }

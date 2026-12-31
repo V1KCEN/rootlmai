@@ -92,5 +92,14 @@
   "item.examplemod.last_chance.ingredients": "Незеритовый слиток",
   "item.examplemod.last_chance.upgrade_description": "Броня «Последний шанс»",
   "item.examplemod.last_chance.base_slot_description": "Улучшаемая броня",
-  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток"
+  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток",
+  "item.examplemod.full_moon_calendar": "Календарь полнолуний",
+  "tooltip.examplemod.full_moon_calendar.description": "Показывает, сколько игровых дней осталось до следующего полнолуния по циклу AvatarMod.",
+  "tooltip.examplemod.full_moon_calendar.requires_avatar": "Для расчёта лунного цикла требуется Avatar: Bending Arts.",
+  "tooltip.examplemod.full_moon_calendar.no_world": "Откройте предмет в игровом мире, чтобы увидеть календарь.",
+  "tooltip.examplemod.full_moon_calendar.no_lunar_cycle": "В этом измерении лунный цикл не действует.",
+  "tooltip.examplemod.full_moon_calendar.full_moon_tonight": "Полнолуние сегодня ночью.",
+  "tooltip.examplemod.full_moon_calendar.days.one": "До следующего полнолуния: %s игровой день.",
+  "tooltip.examplemod.full_moon_calendar.days.few": "До следующего полнолуния: %s игровых дня.",
+  "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней."
 }
