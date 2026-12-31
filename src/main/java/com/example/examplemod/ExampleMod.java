@@ -137,6 +137,7 @@ public class ExampleMod {
         FoodItems.register(modEventBus);
         // Shattered Bedrock и Corrosion Ointment
         com.example.examplemod.rootimpact.content.ModContent.register(modEventBus);
+        com.example.examplemod.rootimpact.armor.lastchance.LastChanceContent.register(modEventBus);
         // Гнозис (предмет и компонент) и необязательная совместимость с Avatar: Bending Arts
         com.example.examplemod.rootimpact.compat.avatar.GnosisContent.register(modEventBus);
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarCompat.Events());
@@ -153,6 +154,7 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.lives.LivesHandler());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.lives.GhostHandler());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.creative.CreativeLimitHealthGuard());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.armor.lastchance.LastChanceHandler());
         // Serializer глобального модификатора лута (фильтр железа/алмаза/незерита)
         com.example.examplemod.rootimpact.loot.LootRestrictionHandler.register(modEventBus);
         LOGGER.info("Root Impact: FoodItems зарегистрирован.");

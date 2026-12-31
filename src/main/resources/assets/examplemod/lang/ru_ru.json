@@ -80,5 +80,17 @@
   "koh.examplemod.topic.elements": "Думаешь, одни стихии от природы сильнее других? Ошибаешься. Как предсказуемо.",
   "koh.examplemod.topic.insignia": "Ты, видно, всё ещё копошишься среди корней и наружу не выбрался. Я чую их поток даже отсюда. Скоро ты с ними встретишься.",
   "koh.examplemod.challenge": "Ты вызываешь меня? Что ж, подойди. Посмотрим, надолго ли хватит твоей дерзости.",
-  "koh.examplemod.farewell": "Уже уходишь? Ступай. Твоё лицо я запомню."
+  "koh.examplemod.farewell": "Уже уходишь? Ступай. Твоё лицо я запомню.",
+  "item.examplemod.last_chance_helmet_template": "Шаблон «Последний шанс» — шлем",
+  "item.examplemod.last_chance_chestplate_template": "Шаблон «Последний шанс» — нагрудник",
+  "item.examplemod.last_chance_leggings_template": "Шаблон «Последний шанс» — поножи",
+  "item.examplemod.last_chance_boots_template": "Шаблон «Последний шанс» — ботинки",
+  "item.examplemod.last_chance.helmet.applies_to": "Шлем",
+  "item.examplemod.last_chance.chestplate.applies_to": "Нагрудник",
+  "item.examplemod.last_chance.leggings.applies_to": "Поножи",
+  "item.examplemod.last_chance.boots.applies_to": "Ботинки",
+  "item.examplemod.last_chance.ingredients": "Незеритовый слиток",
+  "item.examplemod.last_chance.upgrade_description": "Броня «Последний шанс»",
+  "item.examplemod.last_chance.base_slot_description": "Улучшаемая броня",
+  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток"
 }

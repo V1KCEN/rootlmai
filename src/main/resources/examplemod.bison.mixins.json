@@ -4,6 +4,11 @@
   "package": "com.example.examplemod.mixin.avatar",
   "compatibilityLevel": "JAVA_21",
   "plugin": "com.example.examplemod.rootimpact.compat.avatar.BisonCallsMixinPlugin",
-  "injectors": { "defaultRequire": 0 },
-  "mixins": ["BisonCallsMixin"]
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "BisonCallsMixin",
+    "AirBisonNaturalSpawnMixin"
+  ]
 }

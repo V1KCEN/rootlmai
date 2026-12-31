@@ -80,5 +80,17 @@
   "koh.examplemod.topic.elements": "You think some elements are born stronger than others? You are mistaken. How predictably.",
   "koh.examplemod.topic.insignia": "You are still down among the roots, it seems, and have not crawled out. I feel their flow even from here. You will meet them soon.",
   "koh.examplemod.challenge": "You would challenge me? Very well. Come closer; let us see how long your courage holds.",
-  "koh.examplemod.farewell": "Leaving already? Go, then. I will remember your face."
+  "koh.examplemod.farewell": "Leaving already? Go, then. I will remember your face.",
+  "item.examplemod.last_chance_helmet_template": "Last Chance — Helmet Template",
+  "item.examplemod.last_chance_chestplate_template": "Last Chance — Chestplate Template",
+  "item.examplemod.last_chance_leggings_template": "Last Chance — Leggings Template",
+  "item.examplemod.last_chance_boots_template": "Last Chance — Boots Template",
+  "item.examplemod.last_chance.helmet.applies_to": "Helmet",
+  "item.examplemod.last_chance.chestplate.applies_to": "Chestplate",
+  "item.examplemod.last_chance.leggings.applies_to": "Leggings",
+  "item.examplemod.last_chance.boots.applies_to": "Boots",
+  "item.examplemod.last_chance.ingredients": "Netherite Ingot",
+  "item.examplemod.last_chance.upgrade_description": "Last Chance Armor",
+  "item.examplemod.last_chance.base_slot_description": "Armor to upgrade",
+  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot"
 }

@@ -37,7 +37,9 @@
     "VanishChunkMapAccessor",
     "VanishTrackedEntityAccessor",
     "ItemStackGentleBarMixin",
-    "LivingEntityTotemMixin"
+    "LivingEntityTotemMixin",
+    "DisableVanillaElytraMixin",
+    "structure.EndCityShipRewardMixin"
   ],
   "client": [
     "CreativeLimitPickBlockMixin",

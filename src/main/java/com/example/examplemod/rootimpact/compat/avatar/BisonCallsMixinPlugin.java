@@ -36,7 +36,11 @@ public final class BisonCallsMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode target, String mixinClassName, IMixinInfo info) {
-        applied = calls(target, "<clinit>", "root$addRussianYipYip");
+        // This config now has more than one optional target. Only the BisonCalls target
+        // participates in the existing startup verification.
+        if (TARGET.equals(targetClassName)) {
+            applied = calls(target, "<clinit>", "root$addRussianYipYip");
+        }
     }
 
     private static boolean calls(ClassNode target, String method, String handler) {
