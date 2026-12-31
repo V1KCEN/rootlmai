@@ -78,6 +78,10 @@ config="${mod_id}.severing.mixins.json"
 [[mixins]]
 config="${mod_id}.ghostbending.mixins.json"
 
+# Необязательное сохранение отдельной раскладки Avatar State; цели Avatar помечены @Pseudo.
+[[mixins]]
+config="${mod_id}.avatarloadout.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]

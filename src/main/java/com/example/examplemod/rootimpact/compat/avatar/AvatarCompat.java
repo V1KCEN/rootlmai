@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /**
@@ -105,6 +106,27 @@ public final class AvatarCompat {
 
     /** Серверные события совместимости (загрузка истории, команды). */
     public static class Events {
+        @SubscribeEvent
+        public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+            if (enabled() && event.getEntity() instanceof ServerPlayer player) {
+                AvatarLoadoutStore.recoverInterrupted(player, false);
+            }
+        }
+
+        @SubscribeEvent
+        public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+            if (enabled() && event.getEntity() instanceof ServerPlayer player) {
+                AvatarLoadoutStore.recoverInterrupted(player, true);
+            }
+        }
+
+        @SubscribeEvent
+        public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+            if (enabled() && event.getEntity() instanceof ServerPlayer player) {
+                AvatarLoadoutStore.recoverInterrupted(player, false);
+            }
+        }
+
         @SubscribeEvent
         public void onServerStarted(ServerStartedEvent event) {
             AvatarHistory.attach(event.getServer().overworld());
