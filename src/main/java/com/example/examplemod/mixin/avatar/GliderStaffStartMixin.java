@@ -23,7 +23,7 @@ public abstract class GliderStaffStartMixin {
             method = "bornGifts",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/player/Inventory;add(Lnet/minecraft/world/item/ItemStack;)V",
+                    target = "Lnet/minecraft/world/entity/player/Inventory;placeItemBackInInventory(Lnet/minecraft/world/item/ItemStack;)V",
                     remap = false
             ),
             require = 0,
@@ -31,7 +31,7 @@ public abstract class GliderStaffStartMixin {
     )
     private static void rootimpact$preventFreeGliderStaff(Inventory inventory, ItemStack stack) {
         if (!GLIDER_STAFF.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
-            inventory.add(stack);
+            inventory.placeItemBackInInventory(stack);
         }
     }
 }
