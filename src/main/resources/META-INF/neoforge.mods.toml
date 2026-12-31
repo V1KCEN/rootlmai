@@ -72,7 +72,11 @@ config="${mod_id}.bison.mixins.json"
 [[mixins]]
 config="${mod_id}.gliderstaff.mixins.json"
 
-# Опциональный конфиг совместимости с Avatar: Bending Arts (Bloodbending: Yakone’s Curse 7 Insight; Bending Severing 14 Insight). required=false;
+# Optional AvatarMod Steel Jian damage adjustment (3 HP total on a neutral player hit).
+[[mixins]]
+config="${mod_id}.steeljian.mixins.json"
+
+# Опциональный конфиг совместимости с Avatar: Bending Arts (Bloodbending: Yakone’s Curse 7 Insight; Bending Severing 14 Insight, только Tier I). required=false;
 # проверку применения делает плагин конфига. Мод Avatar не нужен: цель помечена @Pseudo.
 [[mixins]]
 config="${mod_id}.severing.mixins.json"

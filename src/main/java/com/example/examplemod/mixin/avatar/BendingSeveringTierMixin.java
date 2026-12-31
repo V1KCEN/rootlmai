@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /**
- * Bending Severing: сохраняет оба исходных тира; цена разблокировки Tier I — 14 Insight. Живёт в опциональном конфиге {@code examplemod.severing.mixins.json}.
+ * Bending Severing: оставляет только Tier I; цена разблокировки — 14 Insight. Живёт в опциональном конфиге {@code examplemod.severing.mixins.json}.
  * <p>
  * Цель проверена по байткоду AvatarMod 0.4.0.1: конструктор {@code BendingSevering()} вызывает
  * {@code node(1, 1, "organ_crush", 2, 12, new int[]{4, 2}, 0)} (статический помощник {@code BloodTechnique.node}, в пуле констант
@@ -28,6 +28,6 @@ public abstract class BendingSeveringTierMixin {
                     target = "Lcom/avatarmod/bending/blood/BendingSevering;node(IILjava/lang/String;II[II)Lcom/avatarmod/bending/technique/TreeNode;"),
             index = 5, remap = false, require = 0)
     private static int[] root$severingCosts(int[] originalCosts) {
-        return new int[] {14, 2};
+        return new int[] {14};
     }
 }

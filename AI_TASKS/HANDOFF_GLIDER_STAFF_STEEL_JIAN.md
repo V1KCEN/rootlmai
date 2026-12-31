@@ -14,8 +14,9 @@ The original AvatarMod JAR is not modified.
 - Registry ID: `avatarmod:steel_jian`.
 - Verified in the supplied AvatarMod JAR's `ModItems` initializer.
 - AvatarMod constructs it as a vanilla SwordItem with iron tier, constructor attack-damage input 3 and attack speed -2.2.
-- ROOT IMPACT changes its default `DataComponents.ATTRIBUTE_MODIFIERS` through NeoForge `ModifyDefaultComponentsEvent`.
-- The new main-hand damage modifier is +2.0. A normal player has base `ATTACK_DAMAGE = 1.0`, yielding 3.0 HP total before target armor and other external modifiers.
+- ROOT IMPACT retains the `ModifyDefaultComponentsEvent` component override as a fallback and additionally changes the argument passed to `SwordItem.createAttributes` during `ModItems.<clinit>()` through an optional Mixin.
+- In the supplied AvatarMod bytecode, the matching calls are ordered War Fans (ordinal 0), Steel Jian (ordinal 1), Meteorite Sword (ordinal 2). Only ordinal 1 is modified: `baseAttackDamage` changes from 3 to 0.
+- Iron Tier adds 2 damage and a normal player has base `ATTACK_DAMAGE = 1.0`, yielding 3.0 HP total before target armor and other external modifiers.
 - Attack-speed modifier remains -2.2.
 - No damage events are intercepted or rewritten.
 - Meteorite Sword and Boomerang are not modified.

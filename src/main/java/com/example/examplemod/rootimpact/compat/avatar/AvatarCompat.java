@@ -81,7 +81,7 @@ public final class AvatarCompat {
         if (bridge != null) {
             // Проверка, что хук синхронизации пассажиров Carry Aloft применён (не бросает исключений).
             AvatarCarryAloftSync.audit();
-            // Bloodbending: подтверждение хука стоимости Bending Severing и последующая runtime-проверка Yakone's Curse (не бросает исключений).
+            // Bloodbending: подтверждение, что у Bending Severing остался только Tier I за 14 Insight; проверка Yakone's Curse (7 Insight).
             AvatarSeveringTier.audit();
             // Raava: deterministic selection instead of the random roll.
             RaavaSelectionHooks.register();
