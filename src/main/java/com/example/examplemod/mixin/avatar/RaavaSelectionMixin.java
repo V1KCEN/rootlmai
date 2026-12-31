@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -20,6 +21,13 @@ public abstract class RaavaSelectionMixin {
     @Inject(method = "hear", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void root$raavaHear(ServerPlayer player, String message, CallbackInfo ci) {
         if (RaavaSelectionHooks.onHear(this, player, message)) ci.cancel();
+    }
+
+    @ModifyArg(method = "raavaHears", at = @At(value = "INVOKE",
+            target = "Lcom/avatarmod/spirit/SpiritMind;heart(Ljava/lang/String;)I", remap = false),
+            index = 0, remap = false, require = 0)
+    private String root$addRussianHeartTriggers(String message) {
+        return com.example.examplemod.rootimpact.compat.avatar.RaavaSelection.withRussianHeartTriggers(message);
     }
 
     @Inject(method = "consider", at = @At("HEAD"), cancellable = true, remap = false, require = 0)

@@ -18,7 +18,8 @@ public final class RaavaMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode target, String mixinClassName, IMixinInfo info) {
-        applied = calls(target, "hear", "root$raavaHear") && calls(target, "consider", "root$noRandomChoice");
+        applied = calls(target, "hear", "root$raavaHear") && calls(target, "raavaHears", "root$addRussianHeartTriggers")
+                && calls(target, "consider", "root$noRandomChoice");
     }
 
     private static boolean calls(ClassNode target, String method, String handler) {

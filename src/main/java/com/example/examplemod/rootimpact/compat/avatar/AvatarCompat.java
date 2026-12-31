@@ -42,6 +42,13 @@ public final class AvatarCompat {
         return version.startsWith(SUPPORTED_VERSION_PREFIX) || version.equals("0.1");
     }
 
+    /** Client resources are added only for the exact Avatar compatibility line supported by this addon. */
+    public static boolean isPresentAndSupported() {
+        return ModList.get().getModContainerById(MOD_ID)
+                .map(container -> versionSupported(container.getModInfo().getVersion().toString()))
+                .orElse(false);
+    }
+
     public static boolean enabled() {
         return bridge != null;
     }
@@ -78,6 +85,7 @@ public final class AvatarCompat {
             // Raava: deterministic selection instead of the random roll.
             RaavaSelectionHooks.register();
             KohDialogueHooks.register();
+            BisonCallsMixinPlugin.verify();
         }
     }
 

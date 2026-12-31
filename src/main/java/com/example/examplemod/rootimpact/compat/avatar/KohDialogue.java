@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 public final class KohDialogue {
     public enum State { INTRODUCED, RIDDLE, QUESTIONS, FINISHED }
 
-    /** PASS = not ours, Avatar's original chat handling continues. */
+    /** PASS = no custom response; ROOT IMPACT consumes audience chat silently. */
     public enum Effect { PASS, SAY, FIGHT, CHALLENGE, FAREWELL, END }
 
     public record Reply(Effect effect, List<String> lines) {}
@@ -62,32 +62,42 @@ public final class KohDialogue {
 
     /** Explicit accepted forms per riddle word: power, fear, strength, will, light. No fuzzy matching. */
     private static final List<Set<String>> ANSWERS = List.of(
-            words("господство господства контроль контроля влияние влияния подчинение подчинения авторитет авторитета"
-                    + " превосходство превосходства приказ приказы приказа закон законы закона страх страха"
-                    + " dominance domination control influence submission obedience authority superiority command order law fear"),
-            words("ужас ужаса тревога тревоги паника паники угроза угрозы опасность опасности неизвестность неизвестности"
+            words("власть власти властный властная властное господство господства контроль контроля влияние влияния"
+                    + " подчинение подчинения авторитет авторитета превосходство превосходства приказ приказы приказа"
+                    + " закон законы закона dominance domination control influence submission obedience authority"
+                    + " superiority command order law power"),
+            words("страх страха страшно боязнь боязни испуг испуга ужас ужаса тревога тревоги паника паники"
+                    + " угроза угрозы опасность опасности неизвестность неизвестности"
                     + " беспомощность беспомощности инстинкт инстинкты подавление подавления выживание выживания"
-                    + " terror horror dread anxiety panic threat danger unknown helplessness instinct suppression survival"),
-            words("мощь мощи могущество могущества энергия энергии превосходство превосходства давление давления воля воли"
-                    + " стойкость стойкости разрушение разрушения влияние влияния"
-                    + " might power energy superiority pressure will willpower endurance resilience destruction influence"),
-            words("решимость решимости свобода свободы выбор выбора стремление стремления упорство упорства"
+                    + " fear terror horror dread anxiety panic threat danger unknown helplessness instinct suppression survival"),
+            words("сила силы сильный сильная сильное мощь мощи могущество могущества энергия энергии превосходство"
+                    + " превосходства давление давления стойкость стойкости разрушение разрушения влияние влияния"
+                    + " might power energy superiority pressure strength endurance resilience destruction influence"),
+            words("воля воли воле волю решимость решимости свобода свободы выбор выбора стремление стремления упорство упорства"
                     + " независимость независимости самообладание самообладания намерение намерения дух духа"
                     + " сопротивление сопротивления determination resolve freedom choice aspiration persistence"
-                    + " perseverance independence composure intention intent spirit resistance"),
-            words("сияние сияния просветление просветления истина истины надежда надежды жизнь жизни чистота чистоты"
+                    + " perseverance independence composure intention intent spirit resistance will willpower"),
+            words("свет света свету свете светом светлый сияние сияния просветление просветления истина истины надежда надежды жизнь жизни чистота чистоты"
                     + " знание знания тепло тепла просвещение просвещения откровение откровения божественность"
-                    + " божественности radiance shine enlightenment truth hope life purity knowledge warmth revelation divinity"));
+                    + " божественности radiance shine enlightenment truth hope life purity knowledge warmth revelation divinity light"));
     public static final List<String> RIDDLES = List.of("power", "fear", "strength", "will", "light");
 
     private static final Set<String> ASK = Set.of("answer my question", "answer my questions", "answer the question",
             "answer the questions", "answers", "i want answers", "ответ на вопрос", "ответ на вопросы", "ответы",
             "ответь на мой вопрос", "ответь на вопрос", "ответь на вопросы", "ответь на мои вопросы", "мне нужны ответы",
             "я хочу ответы", "хочу ответы");
-    private static final Set<String> GOODBYE_RU = Set.of("прощай", "прощайте", "пока", "до свидания", "я ухожу", "мне пора");
-    private static final Set<String> FIGHT_RU = Set.of("бой", "битва", "сражение", "сразись со мной", "дерись со мной",
-            "хочу сражаться", "я хочу сражаться", "хочу драться", "я хочу драться", "я вызываю тебя", "бросаю тебе вызов",
-            "я бросаю тебе вызов");
+    private static final Set<String> GOODBYE = Set.of(
+            "bye", "goodbye", "farewell", "see you", "see you later",
+            "прощай", "прощайте", "пока", "до свидания", "я ухожу", "мне пора");
+    private static final Set<String> ORIGINAL_SMALL_TALK = Set.of(
+            "bye", "goodbye", "farewell", "see you", "fight me", "hello", "hi", "hey",
+            "good morning", "good afternoon", "good evening", "привет", "здравствуй", "здравствуйте",
+            "добрый день", "доброе утро", "добрый вечер", "хай", "здорово");
+    private static final Set<String> FIGHT = Set.of(
+            "fight", "fight me", "challenge", "i challenge you", "come fight me",
+            "бой", "битва", "сражение", "сразись со мной", "дерись со мной",
+            "хочу сражаться", "я хочу сражаться", "хочу драться", "я хочу драться", "я вызываю тебя",
+            "бросаю тебе вызов", "я бросаю тебе вызов");
     private static final Set<String> MORE = Set.of("еще", "расскажи еще", "подробнее", "расскажи подробнее", "дальше",
             "продолжай", "и что дальше", "почему", "а почему", "more", "tell me more", "go on", "continue", "why");
     private static final Set<String> FILLER = Set.of("koh", "ко", "кох", "please", "пожалуйста");
@@ -133,8 +143,8 @@ public final class KohDialogue {
     public Reply hear(String message) {
         String text = normalize(message);
         if (text.isEmpty() || state == State.FINISHED) return PASS;
-        if (GOODBYE_RU.contains(text)) return reply(Effect.FAREWELL);
-        if (FIGHT_RU.contains(text)) return reply(Effect.CHALLENGE);
+        if (GOODBYE.contains(text)) return reply(Effect.FAREWELL);
+        if (FIGHT.contains(text)) return reply(Effect.CHALLENGE);
         if (state == State.RIDDLE) return riddle(text);
         if (ASK.contains(text)) {
             if (state == State.QUESTIONS) return reply(Effect.SAY, "name_question");
@@ -150,8 +160,8 @@ public final class KohDialogue {
             return reply(Effect.SAY, "name_question");
         }
         if (ASK.contains(text)) return reply(Effect.SAY, "riddle." + RIDDLES.get(riddle));
-        // Goodbye and "fight me" keep their original handling; longer sentences are talk, not an answer.
-        boolean original = text.matches("(bye|goodbye|farewell|see you|fight me|hello|hi)");
+        // Small talk and longer sentences are not mistaken for one-word riddle answers.
+        boolean original = ORIGINAL_SMALL_TALK.contains(text);
         if (original || text.split(" ").length > 2) return PASS;
         state = State.FINISHED;
         return reply(Effect.FIGHT, "wrong");

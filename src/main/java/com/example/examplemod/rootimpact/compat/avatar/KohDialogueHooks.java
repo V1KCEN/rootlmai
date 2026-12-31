@@ -2,6 +2,7 @@ package com.example.examplemod.rootimpact.compat.avatar;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +35,8 @@ public final class KohDialogueHooks {
     private static final Map<Entity, Map<UUID, KohDialogue>> SESSIONS = new WeakHashMap<>();
     private static final Map<UUID, Long> BORED_UNTIL = new HashMap<>();
     private static boolean active;
+    /** Non-zero only while ROOT IMPACT deliberately queues one of its own dialogue lines. */
+    private static final ThreadLocal<Integer> CUSTOM_SPEECH_DEPTH = ThreadLocal.withInitial(() -> 0);
 
     static void register() {
         if (!KohMixinPlugin.applied()) {
@@ -58,7 +61,7 @@ public final class KohDialogueHooks {
         SESSIONS.values().forEach(sessions -> sessions.remove(player));
     }
 
-    /** Before Avatar's own handling: a calm riddle answer, and requests from a player Koh is bored of. */
+    /** Before Avatar handling: accept calm riddle answers and reject requests from a bored player. */
     public static boolean beforeHear(Object koh, ServerPlayer player, String message) {
         if (!active) return false;
         try {
@@ -80,15 +83,35 @@ public final class KohDialogueHooks {
         }
     }
 
-    /** After Avatar's emotion and challenge checks, before its offered question and small talk. */
+    /** After Avatar emotion checks, before offers and small talk; unhandled audience text becomes silence. */
     public static boolean chat(Object koh, ServerPlayer player, String message) {
         if (!active) return false;
         try {
-            return apply(koh, player, session(koh, player).hear(message));
+            // Every ordinary audience message is consumed. Unknown text is silence, not Avatar small talk.
+            apply(koh, player, session(koh, player).hear(message));
+            return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             AvatarCompat.fail("Koh dialogue", e);
             return false;
         }
+    }
+
+    /**
+     * Suppress every Avatar-authored line while the integration is active. The original challenge/farewell
+     * pools are replaced with ROOT IMPACT variants rather than silently dropping those two interactions.
+     */
+    public static boolean suppressDefaultSpeech(Object koh, Component line) {
+        if (!active || CUSTOM_SPEECH_DEPTH.get() > 0) return false;
+        try {
+            if (line.getContents() instanceof TranslatableContents translatable) {
+                String key = translatable.getKey();
+                if (key.startsWith("koh.avatarmod.challenge.")) say(koh, "challenge");
+                else if (key.startsWith("koh.avatarmod.farewell.")) say(koh, "farewell");
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            AvatarCompat.fail("Koh speech filter", e);
+        }
+        return true;
     }
 
     /** Avatar has just queued its own introduction: ours replaces it, and its warning grace follows ours. */
@@ -138,11 +161,11 @@ public final class KohDialogueHooks {
         switch (reply.effect()) {
             case FIGHT -> call(koh, "startFight", player);
             case CHALLENGE -> {
-                sayOriginal(koh, talk, "CHALLENGE");
+                say(koh, "challenge");
                 call(koh, "startFight", player);
             }
             case FAREWELL -> {
-                sayOriginal(koh, talk, "FAREWELL");
+                say(koh, "farewell");
                 leave(koh, player, now);
             }
             case END -> {
@@ -178,13 +201,14 @@ public final class KohDialogueHooks {
     }
 
     private static void say(Object koh, String key, Object... args) throws ReflectiveOperationException {
-        call(koh, "say", Component.translatable(KEY + key, args));
-    }
-
-    private static void sayOriginal(Object koh, Object talk, String pool) throws ReflectiveOperationException {
-        Class<?> type = Class.forName("com.avatarmod.entity.koh.KohMind$Pool", false, koh.getClass().getClassLoader());
-        call(koh, "say", call(talk, "line", type.getField(pool).get(null), ((net.minecraft.world.entity.LivingEntity) koh).getRandom(),
-                new Object[0]));
+        int depth = CUSTOM_SPEECH_DEPTH.get();
+        CUSTOM_SPEECH_DEPTH.set(depth + 1);
+        try {
+            call(koh, "say", Component.translatable(KEY + key, args));
+        } finally {
+            if (depth == 0) CUSTOM_SPEECH_DEPTH.remove();
+            else CUSTOM_SPEECH_DEPTH.set(depth);
+        }
     }
 
     private static Field field(Object owner, String name) throws ReflectiveOperationException {
