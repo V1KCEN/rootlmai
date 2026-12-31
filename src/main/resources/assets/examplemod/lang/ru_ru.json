@@ -101,5 +101,7 @@
   "tooltip.examplemod.full_moon_calendar.full_moon_tonight": "Полнолуние сегодня ночью.",
   "tooltip.examplemod.full_moon_calendar.days.one": "До следующего полнолуния: %s игровой день.",
   "tooltip.examplemod.full_moon_calendar.days.few": "До следующего полнолуния: %s игровых дня.",
-  "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней."
+  "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней.",
+  "item.examplemod.air_nomad_blueprint": "Чертёж воздушных кочевников",
+  "item.examplemod.aero_core": "Ядро воздушного потока"
 }

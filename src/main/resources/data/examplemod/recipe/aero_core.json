@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFM",
+    "MBF",
+    "FE "
+  ],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "M": { "item": "minecraft:phantom_membrane" },
+    "B": { "item": "minecraft:breeze_rod" },
+    "E": { "item": "minecraft:echo_shard" }
+  },
+  "result": {
+    "id": "examplemod:aero_core",
+    "count": 1
+  }
+}
