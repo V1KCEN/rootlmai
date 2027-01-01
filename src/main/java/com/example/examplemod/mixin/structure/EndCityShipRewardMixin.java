@@ -1,5 +1,6 @@
 package com.example.examplemod.mixin.structure;
 
+import com.example.examplemod.StructureTemplateEntityAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
