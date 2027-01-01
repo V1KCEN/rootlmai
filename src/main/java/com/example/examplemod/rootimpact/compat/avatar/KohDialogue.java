@@ -42,7 +42,7 @@ public final class KohDialogue {
         STRONG_UNKNOWN(false, "сильн.*(противник|враг|соперник)", "(противник|враг|соперник).*сильн", "незнаком",
                 "(strong|stronger).*(opponent|enemy)", "unknown (opponent|enemy)"),
         CHERV(false, "\\bчерв", "\\bcherv\\b", "\\bworm\\b"),
-        INSIGNIA(false, "инсигни", "знак[и ] отличия", "нашивк", "insignia");
+        SIGILS(false, "сигил", "sigil", "инсигни", "знак[и ] отличия", "нашивк", "insignia");
 
         final boolean twoStage;
         private final Pattern pattern;
@@ -85,7 +85,11 @@ public final class KohDialogue {
     private static final Set<String> ASK = Set.of("answer my question", "answer my questions", "answer the question",
             "answer the questions", "answers", "i want answers", "ответ на вопрос", "ответ на вопросы", "ответы",
             "ответь на мой вопрос", "ответь на вопрос", "ответь на вопросы", "ответь на мои вопросы", "мне нужны ответы",
-            "я хочу ответы", "хочу ответы");
+            "я хочу ответы", "хочу ответы",
+            "i m looking for answers", "i need to ask you something", "i ve come seeking knowledge",
+            "i want to hear the truth", "there are things i need to understand",
+            "я ищу ответы", "мне нужно кое что спросить", "я пришел за знаниями",
+            "я хочу услышать правду", "мне нужно многое понять");
     private static final Set<String> GOODBYE = Set.of(
             "bye", "goodbye", "farewell", "see you", "see you later",
             "прощай", "прощайте", "пока", "до свидания", "я ухожу", "мне пора");
@@ -97,7 +101,10 @@ public final class KohDialogue {
             "fight", "fight me", "challenge", "i challenge you", "come fight me",
             "бой", "битва", "сражение", "сразись со мной", "дерись со мной",
             "хочу сражаться", "я хочу сражаться", "хочу драться", "я хочу драться", "я вызываю тебя",
-            "бросаю тебе вызов", "я бросаю тебе вызов");
+            "бросаю тебе вызов", "я бросаю тебе вызов",
+            "i came to test my strength", "let us settle this in combat", "i have come to fight you", "face me", "face me koh",
+            "я хочу проверить свою силу", "давай решим это в бою", "я пришел сразиться с тобой",
+            "встань против меня");
     private static final Set<String> MORE = Set.of("еще", "расскажи еще", "подробнее", "расскажи подробнее", "дальше",
             "продолжай", "и что дальше", "почему", "а почему", "more", "tell me more", "go on", "continue", "why");
     private static final Set<String> FILLER = Set.of("koh", "ко", "кох", "please", "пожалуйста");
@@ -105,18 +112,24 @@ public final class KohDialogue {
     private State state = State.INTRODUCED;
     private final int riddle;
     private final int limit;
+    private final int answerChoiceIndex;
+    private final int fightChoiceIndex;
     private int used;
     private final Set<Topic> asked = EnumSet.noneOf(Topic.class);
     private final Set<Topic> completed = EnumSet.noneOf(Topic.class);
     private Topic pending;
 
     /** @param riddle 0..4, @param limit 1..3 */
-    public KohDialogue(int riddle, int limit) {
+    public KohDialogue(int riddle, int limit, int answerChoiceIndex, int fightChoiceIndex) {
         this.riddle = riddle;
         this.limit = limit;
+        this.answerChoiceIndex = answerChoiceIndex;
+        this.fightChoiceIndex = fightChoiceIndex;
     }
 
     public State state() { return state; }
+    public int answerChoiceIndex() { return answerChoiceIndex; }
+    public int fightChoiceIndex() { return fightChoiceIndex; }
 
     public static String normalize(String message) {
         StringBuilder out = new StringBuilder();
@@ -131,13 +144,6 @@ public final class KohDialogue {
     public static boolean isRequest(String message) {
         String text = normalize(message);
         return ASK.contains(text) || Topic.of(text) != null;
-    }
-
-    /** A calm, exact riddle answer: the only text that skips Koh's emotion check. */
-    public boolean isCalmAnswer(String message) {
-        boolean shouted = message.indexOf('!') >= 0
-                || message.length() > 1 && message.equals(message.toUpperCase(Locale.ROOT));
-        return state == State.RIDDLE && !shouted && ANSWERS.get(riddle).contains(normalize(message));
     }
 
     public Reply hear(String message) {

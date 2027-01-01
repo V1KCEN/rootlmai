@@ -81,6 +81,10 @@ config="${mod_id}.steeljian.mixins.json"
 [[mixins]]
 config="${mod_id}.severing.mixins.json"
 
+# Optional AvatarMod behavior fixes: movement activation and Earth Tunneling drops.
+[[mixins]]
+config="${mod_id}.avatarfixes.mixins.json"
+
 # Опциональный конфиг совместимости с Avatar: Bending Arts (запрет бендинга для призраков Limited Lives). required=false;
 # проверку применения делает плагин конфига. Мод Avatar не нужен: цели помечены @Pseudo.
 [[mixins]]

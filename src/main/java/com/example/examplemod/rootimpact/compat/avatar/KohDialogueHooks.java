@@ -61,34 +61,29 @@ public final class KohDialogueHooks {
         SESSIONS.values().forEach(sessions -> sessions.remove(player));
     }
 
-    /** Before Avatar handling: accept calm riddle answers and reject requests from a bored player. */
-    public static boolean beforeHear(Object koh, ServerPlayer player, String message) {
-        if (!active) return false;
-        try {
-            byte mode = (byte) call(koh, "mode");
-            if (mode == WITHDRAWN) return false;
-            Entity entity = (Entity) koh;
-            if (BORED_UNTIL.getOrDefault(player.getUUID(), 0L) > entity.level().getGameTime()
-                    && KohDialogue.isRequest(message)) {
-                say(koh, "bored");
-                return true;
-            }
-            KohDialogue session = SESSIONS.getOrDefault(entity, Map.of()).get(player.getUUID());
-            if (mode != AUDIENCE || session == null || !session.isCalmAnswer(message)) return false;
-            apply(koh, player, session.hear(message));
-            return true;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            AvatarCompat.fail("Koh chat", e);
-            return false;
-        }
-    }
-
-    /** After Avatar emotion checks, before offers and small talk; unhandled audience text becomes silence. */
+    /** Central gate for all custom lines: audience mode and Avatar's exact Composure.shown() condition are mandatory. */
     public static boolean chat(Object koh, ServerPlayer player, String message) {
         if (!active) return false;
         try {
-            // Every ordinary audience message is consumed. Unknown text is silence, not Avatar small talk.
-            apply(koh, player, session(koh, player).hear(message));
+            Entity entity = (Entity) koh;
+            if ((byte) call(koh, "mode") != AUDIENCE) return false;
+
+            Map<UUID, KohDialogue> sessions = SESSIONS.get(entity);
+            KohDialogue session = sessions == null ? null : sessions.get(player.getUUID());
+            if (session == null) return false;
+
+            // Do not call watch(): Avatar owns periodic sampling. shown() uses the same emotion >= 1.0 threshold.
+            Object composure = get(koh, "gaze");
+            if (composure != null && (boolean) call(composure, "shown")) return false;
+
+            long now = entity.level().getGameTime();
+            if (BORED_UNTIL.getOrDefault(player.getUUID(), 0L) > now && KohDialogue.isRequest(message)) {
+                say(koh, "bored");
+                return true;
+            }
+
+            // Initial, answer, follow-up, and riddle paths all pass through this same check.
+            apply(koh, player, session.hear(message));
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             AvatarCompat.fail("Koh dialogue", e);
@@ -136,9 +131,12 @@ public final class KohDialogueHooks {
         KohDialogue session = sessions.get(player.getUUID());
         if (session == null) {
             session = new KohDialogue(player.getRandom().nextInt(KohDialogue.RIDDLES.size()),
-                    1 + player.getRandom().nextInt(3));
+                    1 + player.getRandom().nextInt(3),
+                    player.getRandom().nextInt(5), player.getRandom().nextInt(5));
             sessions.put(player.getUUID(), session);
-            say(koh, "intro");
+            say(koh, "intro",
+                    Component.translatable(KEY + "choice.answers." + session.answerChoiceIndex()),
+                    Component.translatable(KEY + "choice.fight." + session.fightChoiceIndex()));
         }
         return session;
     }

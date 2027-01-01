@@ -132,7 +132,18 @@ public final class AvatarCompat {
             AvatarHistory.attach(event.getServer().overworld());
             AvatarGhostGate.audit(event.getServer());
             if (enabled()) {
+                // Force optional targets to load so required injection points are checked before gameplay.
+                try {
+                    ClassLoader loader = AvatarCompat.class.getClassLoader();
+                    Class.forName("com.avatarmod.bending.earth.Tunneling$Action", false, loader);
+                    Class.forName("com.avatarmod.bending.BendingManager", false, loader);
+                    Class.forName("com.avatarmod.bending.blood.BendingSevering$Action", false, loader);
+                } catch (ClassNotFoundException | LinkageError e) {
+                    AvatarCompat.fail("Avatar gameplay mixin targets", e);
+                }
                 AvatarSeveringTier.verifyRuntime();
+                AvatarGameplayMixinPlugin.audit();
+                BloodSeveringDurationManager.audit();
             }
         }
 

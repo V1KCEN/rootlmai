@@ -9,6 +9,7 @@
   },
   "mixins": [
     "BendingSeveringTierMixin",
-    "YakonesCurseCostMixin"
+    "YakonesCurseCostMixin",
+    "BendingSeveringDurationMixin"
   ]
 }

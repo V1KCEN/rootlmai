@@ -19,11 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.avatarmod.entity.koh.KohEntity", remap = false)
 public abstract class KohDialogueMixin {
 
-    @Inject(method = "hear", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void root$kohBeforeHear(ServerPlayer player, String message, CallbackInfo ci) {
-        if (KohDialogueHooks.beforeHear(this, player, message)) ci.cancel();
-    }
-
     @Inject(method = "hear", at = @At(value = "FIELD", target = "Lcom/avatarmod/entity/koh/KohMind$Talk;offered:Z",
             opcode = Opcodes.GETFIELD, ordinal = 0, remap = false), cancellable = true, remap = false, require = 0)
     private void root$kohChat(ServerPlayer player, String message, CallbackInfo ci) {

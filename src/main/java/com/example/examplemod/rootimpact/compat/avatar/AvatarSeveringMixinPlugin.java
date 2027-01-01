@@ -26,6 +26,9 @@ public final class AvatarSeveringMixinPlugin implements IMixinConfigPlugin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RootImpact/SeveringMixin");
     private static final String MIXIN = "BendingSeveringTierMixin";
+    private static final String DURATION_MIXIN = "BendingSeveringDurationMixin";
+    private static volatile Boolean durationVerified;
+    private static volatile String durationDetail;
     private static final String HANDLER = "root$severingCosts";
     private static final String NODE_DESC = "(IILjava/lang/String;II[II)Lcom/avatarmod/bending/technique/TreeNode;";
 
@@ -39,6 +42,14 @@ public final class AvatarSeveringMixinPlugin implements IMixinConfigPlugin {
 
     static String detail() {
         return detail;
+    }
+
+    static Boolean durationVerified() {
+        return durationVerified;
+    }
+
+    static String durationDetail() {
+        return durationDetail;
     }
 
     @Override
@@ -70,19 +81,52 @@ public final class AvatarSeveringMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        if (!mixinClassName.endsWith(MIXIN)) {
-            return;
+        if (mixinClassName.endsWith(MIXIN)) {
+            try {
+                String problem = verifyConstructor(targetClass);
+                verified = problem == null;
+                detail = problem == null ? "<init>()V: обработчик стоит сразу перед node(...), массив цен заменён" : problem;
+                LOGGER.info("Bending Severing tier-хук: {}", problem == null ? "подтверждён" : "НЕ подтверждён — " + problem);
+            } catch (Throwable t) {
+                verified = false;
+                detail = "ошибка проверки: " + t;
+                LOGGER.error("Bending Severing: проверка хука не выполнена", t);
+            }
+        } else if (mixinClassName.endsWith(DURATION_MIXIN)) {
+            try {
+                String problem = verifyDuration(targetClass);
+                durationVerified = problem == null;
+                durationDetail = problem == null ? "sever(): оба временных хука установлены" : problem;
+                LOGGER.info("Bending Severing duration-хуки: {}", problem == null ? "подтверждены" : "НЕ подтверждены — " + problem);
+            } catch (Throwable t) {
+                durationVerified = false;
+                durationDetail = "ошибка проверки: " + t;
+                LOGGER.error("Bending Severing: проверка duration-хуков не выполнена", t);
+            }
         }
-        try {
-            String problem = verifyConstructor(targetClass);
-            verified = problem == null;
-            detail = problem == null ? "<init>()V: обработчик стоит сразу перед node(...), массив цен заменён" : problem;
-            LOGGER.info("Bending Severing tier-хук: {}", problem == null ? "подтверждён" : "НЕ подтверждён — " + problem);
-        } catch (Throwable t) {
-            verified = false;
-            detail = "ошибка проверки: " + t;
-            LOGGER.error("Bending Severing: проверка хука не выполнена", t);
+    }
+
+    static String verifyDuration(ClassNode cn) {
+        MethodNode sever = null;
+        for (MethodNode m : cn.methods) {
+            if (m.name.equals("sever") && m.desc.endsWith(")V")
+                    && Type.getArgumentTypes(m.desc).length == 1) {
+                sever = m;
+                break;
+            }
         }
+        if (sever == null) return "sever(LivingEntity;)V не найден";
+        boolean refresh = false;
+        boolean record = false;
+        for (AbstractInsnNode insn : sever.instructions) {
+            if (insn instanceof MethodInsnNode call && call.owner.equals(cn.name)) {
+                if (call.name.contains("root$refreshSevering")) refresh = true;
+                if (call.name.contains("root$recordSevering")) record = true;
+            }
+        }
+        if (!refresh) return "в sever() не найден root$refreshSevering";
+        if (!record) return "в sever() не найден root$recordSevering";
+        return null;
     }
 
     /** @return null, если подтверждено, иначе описание проблемы */
