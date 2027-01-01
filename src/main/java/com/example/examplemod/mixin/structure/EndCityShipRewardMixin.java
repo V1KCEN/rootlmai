@@ -1,13 +1,8 @@
 package com.example.examplemod.mixin.structure;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,55 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Locale;
 
 /**
- * Replaces the Elytra item stored in the End City ship's item-frame entity data
- * before the frame is spawned. This avoids depending on WorldGenRegion entity queries.
+ * Replaces the Elytra in the End City ship's stored item-frame NBT before the
+ * structure template places any of its entities.
  */
 @Mixin(TemplateStructurePiece.class)
 public abstract class EndCityShipRewardMixin {
     @Shadow @Final protected String templateName;
-    @Shadow protected StructurePlaceSettings placeSettings;
+    @Shadow protected StructureTemplate template;
 
-    @Unique
-    private boolean rootimpact$spireProcessorInstalled;
-
-    @Unique
-    private static final StructureProcessor ROOT$SPIRE_REWARD_PROCESSOR = new StructureProcessor() {
-        @Override
-        protected StructureProcessorType<?> getType() {
-            return StructureProcessorType.NOP;
-        }
-
-        @Override
-        public StructureTemplate.StructureEntityInfo processEntity(
-                LevelReader world,
-                BlockPos seedPos,
-                StructureTemplate.StructureEntityInfo rawEntityInfo,
-                StructureTemplate.StructureEntityInfo entityInfo,
-                StructurePlaceSettings placementSettings,
-                StructureTemplate template
-        ) {
-            CompoundTag entityNbt = entityInfo.nbt;
-            String entityId = entityNbt.getString("id");
-            if (!"minecraft:item_frame".equals(entityId)
-                    && !"minecraft:glow_item_frame".equals(entityId)) {
-                return entityInfo;
-            }
-
-            CompoundTag itemNbt = entityNbt.getCompound("Item");
-            if (!"minecraft:elytra".equals(itemNbt.getString("id"))) {
-                return entityInfo;
-            }
-
-            CompoundTag replacementNbt = entityNbt.copy();
-            replacementNbt.getCompound("Item").putString("id", "minecraft:spire_armor_trim_smithing_template");
-            return new StructureTemplate.StructureEntityInfo(
-                    entityInfo.pos, entityInfo.blockPos, replacementNbt
-            );
-        }
-    };
-
-    @Inject(method = "postProcess", at = @At("HEAD"))
-    private void rootimpact$installShipRewardProcessor(
+    @Inject(method = "postProcess", at = @At("HEAD"), require = 1)
+    private void rootimpact$replaceShipTemplateReward(
             net.minecraft.world.level.WorldGenLevel level,
             net.minecraft.world.level.StructureManager structureManager,
             net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
@@ -80,10 +36,10 @@ public abstract class EndCityShipRewardMixin {
     ) {
         if (!EndCityPieces.EndCityPiece.class.isInstance(this)) return;
         if (!rootimpact$isShipTemplate(this.templateName)) return;
-        if (rootimpact$spireProcessorInstalled) return;
+        if (this.template == null) return;
 
-        this.placeSettings.addProcessor(ROOT$SPIRE_REWARD_PROCESSOR);
-        rootimpact$spireProcessorInstalled = true;
+        ((StructureTemplateEntityAccess) (Object) this.template)
+                .rootimpact$replaceShipElytraWithSpire();
     }
 
     @Unique
