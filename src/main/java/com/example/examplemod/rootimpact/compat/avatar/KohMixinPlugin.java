@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-/** Confirms the five Koh injectors in the final class; with require = 0 a missed target is otherwise silent. */
+/** Confirms the four Koh injectors in the final class; with require = 0 a missed target is otherwise silent. */
 public final class KohMixinPlugin implements IMixinConfigPlugin {
     private static volatile boolean applied;
 
@@ -18,7 +18,7 @@ public final class KohMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode target, String mixinClassName, IMixinInfo info) {
-        applied = calls(target, "hear", "root$kohBeforeHear") && calls(target, "hear", "root$kohChat")
+        applied = calls(target, "hear", "root$kohChat")
                 && calls(target, "awaken", "root$kohAwaken") && calls(target, "setMode", "root$kohMode")
                 && calls(target, "say", "root$kohCustomSpeechOnly");
     }

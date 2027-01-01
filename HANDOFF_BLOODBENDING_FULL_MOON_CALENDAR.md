@@ -33,9 +33,9 @@ The Bending Scroll UI reads `TreeNode.cost(nextTier)`. The server-side purchase 
 | Technique | New cost array | Result |
 |---|---:|---|
 | `avatarmod:yakones_curse` | `[7]` | Tier I unlock costs 7 Insight |
-| `avatarmod:bending_severing` | `[14, 2]` | Tier I unlock costs 14 Insight; original Tier II upgrade cost remains 2 |
+| `avatarmod:bending_severing` | `[14]` | Tier I unlock costs 14 Insight; Tier II is removed entirely |
 
-Both mixins modify only the cost-array argument passed to the verified node factory call in the respective technique constructor. The other node fields are not changed. The Severing mixin no longer removes Tier II.
+Both mixins modify only the cost-array argument passed to the verified node factory call in the respective technique constructor. Bending Severing now receives a one-element array, so `Technique.maxTier()` becomes 1 and no Tier II can be purchased or displayed. The other node fields are not changed. The Severing mixin removes Tier II entirely.
 
 The existing optional `examplemod.severing.mixins.json` configuration now includes both mixins. Runtime verification in `AvatarSeveringTier.verifyRuntime()` checks the live registry node values and logs a warning if either value differs from the intended cost. The existing mixin plugin still bytecode-verifies the Bending Severing hook; Yakone's Curse is checked against the initialized registry at server start.
 
@@ -85,7 +85,7 @@ The possible forecast range is 1–8 days, so these forms cover the complete ran
 
 ## 3. Files modified
 
-- `src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java` — changes the node costs to `[14, 2]`, preserving both tiers.
+- `src/main/java/com/example/examplemod/mixin/avatar/BendingSeveringTierMixin.java` — changes the node costs to `[14]`, removing Tier II.
 - `src/main/java/com/example/examplemod/mixin/avatar/YakonesCurseCostMixin.java` — new optional constructor-argument mixin changing `[5]` to `[7]`.
 - `src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarCompat.java` — updates the Bloodbending compatibility audit comment.
 - `src/main/java/com/example/examplemod/rootimpact/compat/avatar/AvatarSeveringTier.java` — updates expected costs and checks both live technique nodes.
@@ -105,7 +105,7 @@ No other source/resource files are changed by this patch. No AvatarMod JAR files
 ## 4. Compatibility risks and limitations
 
 - The mixin targets are tied to the constructor bytecode and node-factory call descriptors verified in AvatarMod 0.4.0.1. A future AvatarMod update that changes either constructor shape may cause the optional mixin not to apply. The live registry check logs mismatches but does not force the mod to crash.
-- Bending Severing's Tier II price is intentionally preserved at 2; only the initial unlock price changes to 14.
+- Bending Severing has only Tier I. The original Tier II is removed by returning a one-element cost array; no tier-II upgrade exists.
 - The Full Moon Calendar follows the lunar predicate verified in AvatarMod 0.4.0.1. If AvatarMod changes its phase window, dimension gates, or phase numbering in a later release, the adapter must be re-audited.
 - The calendar cannot forecast while no world is present in tooltip context. It displays the localized no-world message instead.
 - The Glider Staff feature group is not part of this patch, as stated above.
@@ -115,7 +115,7 @@ No other source/resource files are changed by this patch. No AvatarMod JAR files
 ### Performed
 
 - Inspected AvatarMod 0.4.0.1 bytecode with `javap` for `Techniques`, `YakonesCurse`, `BendingSevering`, `Progression`, `TreeNode`, `BendingScrollScreen`, and `Bloodbending`.
-- Confirmed the two exact technique IDs and original node cost arrays `[5]` and `[4, 2]`.
+- Confirmed the two exact technique IDs and original node cost arrays `[5]` and `[4, 2]`; the patched runtime array is `[14]` for Bending Severing.
 - Confirmed the Bending Scroll reads `TreeNode.cost(nextTier)`.
 - Confirmed the server-side learn path checks Insight against `TreeNode.cost(nextTier)` and subtracts that same amount from the player's Insight.
 - Confirmed the AvatarMod lunar phase/time/dimension predicate from `Bloodbending.fullMoon(Level)` bytecode.

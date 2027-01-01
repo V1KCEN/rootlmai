@@ -72,6 +72,14 @@ public final class ModContent {
     public static final DeferredItem<Item> FULL_MOON_CALENDAR = ITEMS.registerItem(
             "full_moon_calendar", FullMoonCalendarItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
+    /** Rare blueprint replacing AvatarMod's direct Glider Staff Taiga loot. */
+    public static final DeferredItem<Item> AIR_NOMAD_BLUEPRINT = ITEMS.registerItem(
+            "air_nomad_blueprint", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+    /** Crafting component required to assemble the original AvatarMod Glider Staff. */
+    public static final DeferredItem<Item> AERO_CORE = ITEMS.registerItem(
+            "aero_core", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
     /** Снаряд брошенного порошка разоблачения. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<EntityType<?>, EntityType<RevelationPowderEntity>> REVELATION_POWDER_ENTITY =
             ENTITIES.register("revelation_powder", () -> EntityType.Builder.<RevelationPowderEntity>of(RevelationPowderEntity::new, MobCategory.MISC)
@@ -90,6 +98,8 @@ public final class ModContent {
             event.accept(FINGERPRINT_POWDER.get());
             event.accept(REVELATION_POWDER.get());
             event.accept(FULL_MOON_CALENDAR.get());
+            event.accept(AIR_NOMAD_BLUEPRINT.get());
+            event.accept(AERO_CORE.get());
         }
     }
 

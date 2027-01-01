@@ -81,7 +81,7 @@ public final class AvatarCompat {
         if (bridge != null) {
             // Проверка, что хук синхронизации пассажиров Carry Aloft применён (не бросает исключений).
             AvatarCarryAloftSync.audit();
-            // Bloodbending: подтверждение хука стоимости Bending Severing и последующая runtime-проверка Yakone's Curse (не бросает исключений).
+            // Bloodbending: подтверждение, что у Bending Severing остался только Tier I за 14 Insight; проверка Yakone's Curse (7 Insight).
             AvatarSeveringTier.audit();
             // Raava: deterministic selection instead of the random roll.
             RaavaSelectionHooks.register();
@@ -132,7 +132,18 @@ public final class AvatarCompat {
             AvatarHistory.attach(event.getServer().overworld());
             AvatarGhostGate.audit(event.getServer());
             if (enabled()) {
+                // Force optional targets to load so required injection points are checked before gameplay.
+                try {
+                    ClassLoader loader = AvatarCompat.class.getClassLoader();
+                    Class.forName("com.avatarmod.bending.earth.Tunneling$Action", false, loader);
+                    Class.forName("com.avatarmod.bending.BendingManager", false, loader);
+                    Class.forName("com.avatarmod.bending.blood.BendingSevering$Action", false, loader);
+                } catch (ClassNotFoundException | LinkageError e) {
+                    AvatarCompat.fail("Avatar gameplay mixin targets", e);
+                }
                 AvatarSeveringTier.verifyRuntime();
+                AvatarGameplayMixinPlugin.audit();
+                BloodSeveringDurationManager.audit();
             }
         }
 

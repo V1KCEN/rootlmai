@@ -143,6 +143,7 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarCompat.Events());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarGhostGate.Events());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.AvatarAccessManager());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.compat.avatar.BloodSeveringDurationManager());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.content.CorrosionHandler());
         // Порошки разведки и криминалистики: следы, журнал взаимодействий, облака разоблачения
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.forensics.PlayerTrails());

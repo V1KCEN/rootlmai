@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -88,7 +89,11 @@ public class WeightPenaltySystem {
         if (tier > 0 && player.isSprinting()) {
             player.causeFoodExhaustion(SPRINT_EXHAUSTION[tier]);
         }
-        if (tier >= ELYTRA_BLOCK_TIER && player.isFallFlying()) {
+        boolean severeMovementPenalty = !exempt && tier >= ELYTRA_BLOCK_TIER;
+        if (severeMovementPenalty && player instanceof ServerPlayer serverPlayer) {
+            com.example.examplemod.rootimpact.compat.avatar.AvatarMovementRestriction.stopActiveMovement(serverPlayer);
+        }
+        if (severeMovementPenalty && player.isFallFlying()) {
             player.stopFallFlying();
             notifyElytraBlocked(player);
         }
@@ -124,6 +129,9 @@ public class WeightPenaltySystem {
         boolean exempt = player.isCreative() || player.isSpectator();
         int tier = exempt ? 0 : getTier(player);
         applyAttributePenalties(player, tier);
+        if (!exempt && tier >= ELYTRA_BLOCK_TIER && player instanceof ServerPlayer serverPlayer) {
+            com.example.examplemod.rootimpact.compat.avatar.AvatarMovementRestriction.stopActiveMovement(serverPlayer);
+        }
         if (!exempt) {
             applyEffectPenalties(player, tier);
         }
@@ -145,6 +153,12 @@ public class WeightPenaltySystem {
         if (ratio >= RootImpactConfig.THRESHOLD_SLOWNESS_1.getAsDouble()) return 2;
         if (ratio >= RootImpactConfig.THRESHOLD_SPRINT.getAsDouble()) return 1;
         return 0;
+    }
+
+    /** Uses the same configured Tier II threshold as the Elytra restriction. */
+    public static boolean isMovementRestricted(Player player) {
+        return player != null && !player.isCreative() && !player.isSpectator()
+                && getTier(player) >= ELYTRA_BLOCK_TIER;
     }
 
     private static void applyEffectPenalties(Player player, int tier) {

@@ -1,7 +1,0 @@
-{
-  "type": "examplemod:last_chance_smithing",
-  "template": { "item": "examplemod:last_chance_helmet_template" },
-  "base": { "tag": "minecraft:head_armor" },
-  "addition": { "item": "minecraft:netherite_ingot" },
-  "piece": "helmet"
-}

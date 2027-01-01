@@ -1,7 +1,0 @@
-{
-  "type": "examplemod:last_chance_smithing",
-  "template": { "item": "examplemod:last_chance_boots_template" },
-  "base": { "tag": "minecraft:foot_armor" },
-  "addition": { "item": "minecraft:netherite_ingot" },
-  "piece": "boots"
-}

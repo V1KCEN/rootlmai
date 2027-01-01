@@ -38,13 +38,14 @@
     "VanishTrackedEntityAccessor",
     "ItemStackGentleBarMixin",
     "LivingEntityTotemMixin",
-    "DisableVanillaElytraMixin",
+    "LastChanceSpireTrimMixin",
     "structure.EndCityShipRewardMixin"
   ],
   "client": [
     "CreativeLimitPickBlockMixin",
     "CreativeLimitCreativeGuiMixin",
-    "LivingEntityRendererGhostMixin"
+    "LivingEntityRendererGhostMixin",
+    "LightTextureNullPlayerMixin"
   ],
   "server": []
 }
