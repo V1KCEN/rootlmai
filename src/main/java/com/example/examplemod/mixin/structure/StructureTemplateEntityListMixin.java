@@ -1,5 +1,6 @@
 package com.example.examplemod.mixin.structure;
 
+import com.example.examplemod.StructureTemplateEntityAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.spongepowered.asm.mixin.Final;
