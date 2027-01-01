@@ -16,8 +16,9 @@ import java.util.Set;
 
 /**
  * Плагин опционального конфига {@code examplemod.ghostbending.mixins.json}: после применения миксинов читает ИТОГОВЫЙ байткод
- * Avatar и подтверждает, что вызов обработчика стоит ПЕРВЫМ исходным вызовом в нужном методе (то есть выполняется до любой
- * логики активации). Результат читает {@link AvatarGhostGate#audit()}. Плагин не влияет на применение миксинов и не бросает
+ * Avatar и подтверждает, что вызов обработчика стоит до первого исходного вызова метода (то есть выполняется до логики
+ * активации). Вызовы сгенерированных Mixin-обработчиков других миксинов не считаются вызовами исходного Avatar-кода.
+ * Результат читает {@link AvatarGhostGate#audit()}. Плагин не влияет на применение миксинов и не бросает
  * исключений; типы Minecraft/Avatar не использует (только JDK, ASM, Mixin API, slf4j).
  */
 public final class AvatarGhostMixinPlugin implements IMixinConfigPlugin {
@@ -72,8 +73,9 @@ public final class AvatarGhostMixinPlugin implements IMixinConfigPlugin {
     }
 
     /**
-     * Должна быть ровно одна статическая void/объектная версия метода с заданным числом параметров, содержащая ровно один
-     * вызов обработчика, стоящий раньше любого исходного вызова (генерируемые Mixin вызовы CallbackInfo не считаются).
+     * Должна быть ровно одна статическая версия метода с заданным числом параметров, содержащая ровно один вызов
+     * обработчика. Для HEAD-хука проверяется, что до него нет вызовов исходного кода Avatar. Вызовы CallbackInfo
+     * и сгенерированные Mixin-обработчики других миксинов пропускаются: они не являются исходной логикой Avatar.
      *
      * @return null, если подтверждено, иначе описание проблемы
      */
@@ -108,7 +110,11 @@ public final class AvatarGhostMixinPlugin implements IMixinConfigPlugin {
             return "в " + name + " ожидался ровно один вызов обработчика " + handler + ", найдено " + calls;
         }
         for (int i = 0; head && i < handlerIndex; i++) {
-            if (n[i] instanceof MethodInsnNode m && !m.owner.startsWith(CALLBACK_PACKAGE)) {
+            if (n[i] instanceof MethodInsnNode m
+                    && !m.owner.startsWith(CALLBACK_PACKAGE)
+                    // Другие миксины (например WeightMovementMixin) добавляют вызовы handler$... в тот же метод.
+                    // Это внедрённые обработчики ROOT IMPACT, а не исходные вызовы Avatar; проверка должна идти дальше.
+                    && !(m.owner.equals(cn.name) && m.name.startsWith("handler$"))) {
                 return "до обработчика стоит исходный вызов " + m.owner + "." + m.name;
             }
         }
