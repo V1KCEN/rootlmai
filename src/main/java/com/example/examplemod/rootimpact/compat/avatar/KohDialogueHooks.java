@@ -131,12 +131,9 @@ public final class KohDialogueHooks {
         KohDialogue session = sessions.get(player.getUUID());
         if (session == null) {
             session = new KohDialogue(player.getRandom().nextInt(KohDialogue.RIDDLES.size()),
-                    1 + player.getRandom().nextInt(3),
-                    player.getRandom().nextInt(5), player.getRandom().nextInt(5));
+                    1 + player.getRandom().nextInt(3));
             sessions.put(player.getUUID(), session);
-            say(koh, "intro",
-                    Component.translatable(KEY + "choice.answers." + session.answerChoiceIndex()),
-                    Component.translatable(KEY + "choice.fight." + session.fightChoiceIndex()));
+            say(koh, "intro");
         }
         return session;
     }

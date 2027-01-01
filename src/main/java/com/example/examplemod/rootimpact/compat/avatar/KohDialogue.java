@@ -112,24 +112,18 @@ public final class KohDialogue {
     private State state = State.INTRODUCED;
     private final int riddle;
     private final int limit;
-    private final int answerChoiceIndex;
-    private final int fightChoiceIndex;
     private int used;
     private final Set<Topic> asked = EnumSet.noneOf(Topic.class);
     private final Set<Topic> completed = EnumSet.noneOf(Topic.class);
     private Topic pending;
 
     /** @param riddle 0..4, @param limit 1..3 */
-    public KohDialogue(int riddle, int limit, int answerChoiceIndex, int fightChoiceIndex) {
+    public KohDialogue(int riddle, int limit) {
         this.riddle = riddle;
         this.limit = limit;
-        this.answerChoiceIndex = answerChoiceIndex;
-        this.fightChoiceIndex = fightChoiceIndex;
     }
 
     public State state() { return state; }
-    public int answerChoiceIndex() { return answerChoiceIndex; }
-    public int fightChoiceIndex() { return fightChoiceIndex; }
 
     public static String normalize(String message) {
         StringBuilder out = new StringBuilder();

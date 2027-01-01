@@ -1,50 +1,99 @@
 package com.example.examplemod.mixin.structure;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.StructureManager;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Locale;
+
 /**
- * Moves the Spire trim reward to the End City ship's original Elytra frame.
- * The frame entity and its position/rotation are preserved.
+ * Replaces the Elytra item stored in the End City ship's item-frame entity data
+ * before the frame is spawned. This avoids depending on WorldGenRegion entity queries.
  */
 @Mixin(TemplateStructurePiece.class)
 public abstract class EndCityShipRewardMixin {
     @Shadow @Final protected String templateName;
+    @Shadow protected StructurePlaceSettings placeSettings;
 
-    @Inject(method = "postProcess", at = @At("RETURN"))
-    private void rootimpact$replaceShipElytraWithSpire(WorldGenLevel level, StructureManager structureManager,
-                                                        ChunkGenerator chunkGenerator, RandomSource random,
-                                                        BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot,
-                                                        CallbackInfo ci) {
-        if (!EndCityPieces.EndCityPiece.class.isInstance(this)) return;
-        if (!"ship".equals(this.templateName)) return;
+    @Unique
+    private boolean rootimpact$spireProcessorInstalled;
 
-        AABB searchBox = new AABB(
-                chunkBox.minX(), chunkBox.minY(), chunkBox.minZ(),
-                chunkBox.maxX() + 1.0D, chunkBox.maxY() + 1.0D, chunkBox.maxZ() + 1.0D
-        );
-
-        for (ItemFrame frame : level.getEntitiesOfClass(ItemFrame.class, searchBox,
-                entity -> entity.getItem().is(Items.ELYTRA))) {
-            frame.setItem(new ItemStack(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE));
-            break;
+    @Unique
+    private static final StructureProcessor ROOT$SPIRE_REWARD_PROCESSOR = new StructureProcessor() {
+        @Override
+        protected StructureProcessorType<?> getType() {
+            return StructureProcessorType.NOP;
         }
+
+        @Override
+        public StructureTemplate.StructureEntityInfo processEntity(
+                LevelReader world,
+                BlockPos seedPos,
+                StructureTemplate.StructureEntityInfo rawEntityInfo,
+                StructureTemplate.StructureEntityInfo entityInfo,
+                StructurePlaceSettings placementSettings,
+                StructureTemplate template
+        ) {
+            CompoundTag entityNbt = entityInfo.nbt;
+            String entityId = entityNbt.getString("id");
+            if (!"minecraft:item_frame".equals(entityId)
+                    && !"minecraft:glow_item_frame".equals(entityId)) {
+                return entityInfo;
+            }
+
+            CompoundTag itemNbt = entityNbt.getCompound("Item");
+            if (!"minecraft:elytra".equals(itemNbt.getString("id"))) {
+                return entityInfo;
+            }
+
+            CompoundTag replacementNbt = entityNbt.copy();
+            replacementNbt.getCompound("Item").putString("id", "minecraft:spire_armor_trim_smithing_template");
+            return new StructureTemplate.StructureEntityInfo(
+                    entityInfo.pos, entityInfo.blockPos, replacementNbt
+            );
+        }
+    };
+
+    @Inject(method = "postProcess", at = @At("HEAD"))
+    private void rootimpact$installShipRewardProcessor(
+            net.minecraft.world.level.WorldGenLevel level,
+            net.minecraft.world.level.StructureManager structureManager,
+            net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
+            net.minecraft.util.RandomSource random,
+            net.minecraft.world.level.levelgen.structure.BoundingBox chunkBox,
+            net.minecraft.world.level.ChunkPos chunkPos,
+            BlockPos pivot,
+            CallbackInfo ci
+    ) {
+        if (!EndCityPieces.EndCityPiece.class.isInstance(this)) return;
+        if (!rootimpact$isShipTemplate(this.templateName)) return;
+        if (rootimpact$spireProcessorInstalled) return;
+
+        this.placeSettings.addProcessor(ROOT$SPIRE_REWARD_PROCESSOR);
+        rootimpact$spireProcessorInstalled = true;
+    }
+
+    @Unique
+    private static boolean rootimpact$isShipTemplate(String name) {
+        if (name == null || name.isBlank()) return false;
+        String normalized = name.toLowerCase(Locale.ROOT).replace('\\', '/');
+        int slash = normalized.lastIndexOf('/');
+        String leaf = normalized.substring(slash + 1);
+        int namespace = leaf.lastIndexOf(':');
+        if (namespace >= 0) leaf = leaf.substring(namespace + 1);
+        return "ship".equals(leaf);
     }
 }

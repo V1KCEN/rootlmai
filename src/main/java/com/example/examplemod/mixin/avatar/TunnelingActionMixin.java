@@ -6,7 +6,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -53,20 +52,26 @@ public abstract class TunnelingActionMixin {
                 }
 
                 ItemStack tool = root$pick();
-                List<ItemStack> generated = Block.getDrops(state, world, pos, null, player, tool);
-                ItemStack oneDrop = root$singleDrop(generated, state);
+                if (world.getRandom().nextFloat() < 0.20F) {
+                    List<ItemStack> generated = Block.getDrops(state, world, pos, null, player, tool);
+                    ItemStack oneDrop = root$firstDrop(generated);
+                    if (!oneDrop.isEmpty()) {
+                        Block.popResource(world, pos, oneDrop);
+                    }
+                }
 
                 state.spawnAfterBreak(world, pos, tool, true);
-                Block.popResource(world, pos, oneDrop);
                 root$awardWorkXp(player, 0.4F);
             } else {
-                ItemStack blockItem = new ItemStack(root$solid(state).getBlock());
+                ItemStack tool = root$pick();
                 if (world.getRandom().nextFloat() < 0.20F) {
-                    Block.popResource(world, pos, blockItem);
-                } else if (!root$stow(player, blockItem)) {
-                    // A failed roll still preserves the block: store it or drop one item if no pouch can accept it.
-                    Block.popResource(world, pos, blockItem);
+                    List<ItemStack> generated = Block.getDrops(state, world, pos, null, player, tool);
+                    ItemStack oneDrop = root$firstDrop(generated);
+                    if (!oneDrop.isEmpty()) {
+                        Block.popResource(world, pos, oneDrop);
+                    }
                 }
+                state.spawnAfterBreak(world, pos, tool, true);
             }
 
             world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -109,15 +114,21 @@ public abstract class TunnelingActionMixin {
                     if (!root$diggable(orePos, oreState)) continue;
 
                     ItemStack tool = root$pick();
-                    List<ItemStack> generated = Block.getDrops(oreState, world, orePos, null, player, tool);
-                    ItemStack oneDrop = root$singleDrop(generated, oreState);
                     BlockState hostRock = root$rockOf(oreState);
 
                     // Claim the position before any side effects so adjacent seeds cannot process it twice.
                     if (!root$processedOrePositions.add(orePos.immutable())) continue;
 
+                    // Every vein block gets its own independent 20% roll.
+                    if (world.getRandom().nextFloat() < 0.20F) {
+                        List<ItemStack> generated = Block.getDrops(oreState, world, orePos, null, player, tool);
+                        ItemStack oneDrop = root$firstDrop(generated);
+                        if (!oneDrop.isEmpty()) {
+                            Block.popResource(world, orePos, oneDrop);
+                        }
+                    }
+
                     oreState.spawnAfterBreak(world, orePos, tool, true);
-                    Block.popResource(world, orePos, oneDrop);
                     world.setBlock(orePos, hostRock, 3);
                     root$sendBlockParticles(world, orePos, oreState, 6, 0.3D, 0.1D);
                     root$awardWorkXp(player, 0.4F);
@@ -178,18 +189,6 @@ public abstract class TunnelingActionMixin {
     }
 
     @Unique
-    private BlockState root$solid(BlockState state) throws ReflectiveOperationException {
-        Class<?> earth = Class.forName("com.avatarmod.bending.earth.Earth", false, getClass().getClassLoader());
-        return (BlockState) earth.getMethod("solid", BlockState.class).invoke(null, state);
-    }
-
-    @Unique
-    private boolean root$stow(ServerPlayer player, ItemStack stack) throws ReflectiveOperationException {
-        Class<?> pouch = Class.forName("com.avatarmod.item.EarthPouchItem", false, getClass().getClassLoader());
-        return (boolean) pouch.getMethod("stow", Player.class, ItemStack.class).invoke(null, player, stack);
-    }
-
-    @Unique
     private boolean root$diggable(BlockPos pos, BlockState state) throws ReflectiveOperationException {
         Method method = getClass().getDeclaredMethod("diggable", BlockPos.class, BlockState.class);
         method.setAccessible(true);
@@ -214,7 +213,7 @@ public abstract class TunnelingActionMixin {
     }
 
     @Unique
-    private static ItemStack root$singleDrop(List<ItemStack> generated, BlockState state) {
+    private static ItemStack root$firstDrop(List<ItemStack> generated) {
         for (ItemStack stack : generated) {
             if (!stack.isEmpty()) {
                 ItemStack one = stack.copy();
@@ -222,7 +221,6 @@ public abstract class TunnelingActionMixin {
                 return one;
             }
         }
-        // A registered ore whose loot table returns no stack still yields one deterministic item.
-        return new ItemStack(state.getBlock());
+        return ItemStack.EMPTY;
     }
 }
