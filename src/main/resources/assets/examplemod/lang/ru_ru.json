@@ -102,6 +102,6 @@
   "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней.",
   "item.examplemod.air_nomad_blueprint": "Чертёж воздушных кочевников",
   "item.examplemod.aero_core": "Ядро воздушного потока",
-  "tooltip.examplemod.last_chance.spire_template": "Отделка «Шпиль»: бонус «Последний шанс» работает только при 4/4 брони.",
+  "tooltip.examplemod.last_chance.spire_template": "Бонус «Последний шанс» работает только при 4/4 брони с отделкой «Шпиль».",
   "tooltip.examplemod.last_chance.armor": "Бонус «Последний шанс» работает только при 4/4 брони с отделкой «Шпиль»."
 }

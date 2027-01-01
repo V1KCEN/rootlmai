@@ -102,6 +102,6 @@
   "tooltip.examplemod.full_moon_calendar.days.many": "Until the next full moon: %s in-game days.",
   "item.examplemod.air_nomad_blueprint": "Air Nomad Blueprint",
   "item.examplemod.aero_core": "Aero Core",
-  "tooltip.examplemod.last_chance.spire_template": "Spire trim: Last Chance works only with a full 4/4 armor set.",
-  "tooltip.examplemod.last_chance.armor": "Last Chance works only with 4/4 armor pieces trimmed with Spire."
+  "tooltip.examplemod.last_chance.spire_template": "Last Chance requires a full set (4/4 Spire-trimmed armor).",
+  "tooltip.examplemod.last_chance.armor": "Last Chance requires a full set (4/4 Spire-trimmed armor)."
 }

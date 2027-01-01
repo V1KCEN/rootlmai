@@ -3,7 +3,6 @@ package com.example.examplemod.mixin;
 import com.example.examplemod.rootimpact.armor.lastchance.LastChanceArmorMarker;
 import com.example.examplemod.rootimpact.armor.lastchance.LastChanceContent;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
