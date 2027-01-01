@@ -49,8 +49,9 @@ public final class BloodSeveringDurationManager {
                 // Keep the expired deadline until the player logs in; game time has continued while offline.
                 continue;
             }
-            restoreIfStillSevered(player, entry);
-            data.remove(item.getKey());
+            if (restoreIfStillSevered(player, entry)) {
+                data.remove(item.getKey());
+            }
         }
     }
 
@@ -77,13 +78,14 @@ public final class BloodSeveringDurationManager {
 
             long now = player.getServer().overworld().getGameTime();
             if (now >= entry.expiresAt()) {
-                restoreIfStillSevered(player, entry);
-                saved.remove(player.getUUID());
+                if (restoreIfStillSevered(player, entry)) {
+                    saved.remove(player.getUUID());
+                }
             } else {
                 saved.put(player.getUUID(), new SeveringEntry(now + DURATION_TICKS,
                         entry.previousSevered(), entry.previousCombatMode()));
             }
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+        } catch (RuntimeException | LinkageError error) {
             warnOnce("Could not refresh a Bloodbending severing timer.", error);
         }
     }
@@ -102,7 +104,7 @@ public final class BloodSeveringDurationManager {
                 return;
             }
             if (existing != null) {
-                restoreIfStillSevered(player, existing);
+                if (!restoreIfStillSevered(player, existing)) return;
                 saved.remove(player.getUUID());
             }
 
@@ -139,8 +141,9 @@ public final class BloodSeveringDurationManager {
             if (entry == null) return;
 
             if (now >= entry.expiresAt()) {
-                restoreIfStillSevered(player, entry);
-                saved.remove(player.getUUID());
+                if (restoreIfStillSevered(player, entry)) {
+                    saved.remove(player.getUUID());
+                }
                 return;
             }
 
@@ -156,11 +159,11 @@ public final class BloodSeveringDurationManager {
         }
     }
 
-    private static void restoreIfStillSevered(ServerPlayer player, SeveringEntry entry) {
+    private static boolean restoreIfStillSevered(ServerPlayer player, SeveringEntry entry) {
         try {
             Object bending = bendingData(player);
             // An external/admin action may already have cleared or replaced the effect. Do not overwrite it.
-            if (!booleanValue(bending, "severed")) return;
+            if (!booleanValue(bending, "severed")) return true;
 
             setBoolean(bending, "setSevered", entry.previousSevered());
             if (!booleanValue(bending, "inCombatMode") && entry.previousCombatMode()) {
@@ -169,8 +172,10 @@ public final class BloodSeveringDurationManager {
             }
             invokeStatic("com.avatarmod.bending.BendingManager", "markDirty",
                     new Class<?>[]{ServerPlayer.class}, player);
+            return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             warnOnce("Could not restore a player's previous Bloodbending state.", error);
+            return false;
         }
     }
 
