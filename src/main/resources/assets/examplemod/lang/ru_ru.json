@@ -91,18 +91,6 @@
   "koh.examplemod.topic.sigils": "Раз спрашиваешь о сигилах, значит, они всё ещё покоятся в корнях и монолитах. Не все из них пробудились и вышли наружу... Ничего... Я чувствую их течение даже отсюда. Скоро ваши пути пересекутся.",
   "koh.examplemod.challenge": "Ты вызываешь меня? Что ж, подойди. Посмотрим, надолго ли хватит твоей дерзости.",
   "koh.examplemod.farewell": "Уже уходишь? Ступай. Твоё лицо я запомню.",
-  "item.examplemod.last_chance_helmet_template": "Шаблон «Последний шанс» — шлем",
-  "item.examplemod.last_chance_chestplate_template": "Шаблон «Последний шанс» — нагрудник",
-  "item.examplemod.last_chance_leggings_template": "Шаблон «Последний шанс» — поножи",
-  "item.examplemod.last_chance_boots_template": "Шаблон «Последний шанс» — ботинки",
-  "item.examplemod.last_chance.helmet.applies_to": "Шлем",
-  "item.examplemod.last_chance.chestplate.applies_to": "Нагрудник",
-  "item.examplemod.last_chance.leggings.applies_to": "Поножи",
-  "item.examplemod.last_chance.boots.applies_to": "Ботинки",
-  "item.examplemod.last_chance.ingredients": "Незеритовый слиток",
-  "item.examplemod.last_chance.upgrade_description": "Броня «Последний шанс»",
-  "item.examplemod.last_chance.base_slot_description": "Улучшаемая броня",
-  "item.examplemod.last_chance.addition_slot_description": "Незеритовый слиток",
   "item.examplemod.full_moon_calendar": "Календарь полнолуний",
   "tooltip.examplemod.full_moon_calendar.description": "Показывает, сколько игровых дней осталось до следующего полнолуния по циклу AvatarMod.",
   "tooltip.examplemod.full_moon_calendar.requires_avatar": "Для расчёта лунного цикла требуется Avatar: Bending Arts.",
@@ -113,5 +101,7 @@
   "tooltip.examplemod.full_moon_calendar.days.few": "До следующего полнолуния: %s игровых дня.",
   "tooltip.examplemod.full_moon_calendar.days.many": "До следующего полнолуния: %s игровых дней.",
   "item.examplemod.air_nomad_blueprint": "Чертёж воздушных кочевников",
-  "item.examplemod.aero_core": "Ядро воздушного потока"
+  "item.examplemod.aero_core": "Ядро воздушного потока",
+  "tooltip.examplemod.last_chance.spire_template": "Отделка «Шпиль»: бонус «Последний шанс» работает только при 4/4 брони.",
+  "tooltip.examplemod.last_chance.armor": "Бонус «Последний шанс» работает только при 4/4 брони с отделкой «Шпиль»."
 }

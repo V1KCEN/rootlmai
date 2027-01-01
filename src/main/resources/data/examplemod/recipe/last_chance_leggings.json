@@ -1,7 +1,0 @@
-{
-  "type": "examplemod:last_chance_smithing",
-  "template": { "item": "examplemod:last_chance_leggings_template" },
-  "base": { "tag": "minecraft:leg_armor" },
-  "addition": { "item": "minecraft:netherite_ingot" },
-  "piece": "leggings"
-}

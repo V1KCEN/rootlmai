@@ -91,18 +91,6 @@
   "koh.examplemod.topic.sigils": "Since you ask of the sigils, they still lie within the roots and monoliths. Not all have emerged or awakened yet... Hm. I can feel their current even from here. Soon, your paths will cross.",
   "koh.examplemod.challenge": "You would challenge me? Very well. Come closer; let us see how long your courage holds.",
   "koh.examplemod.farewell": "Leaving already? Go, then. I will remember your face.",
-  "item.examplemod.last_chance_helmet_template": "Last Chance — Helmet Template",
-  "item.examplemod.last_chance_chestplate_template": "Last Chance — Chestplate Template",
-  "item.examplemod.last_chance_leggings_template": "Last Chance — Leggings Template",
-  "item.examplemod.last_chance_boots_template": "Last Chance — Boots Template",
-  "item.examplemod.last_chance.helmet.applies_to": "Helmet",
-  "item.examplemod.last_chance.chestplate.applies_to": "Chestplate",
-  "item.examplemod.last_chance.leggings.applies_to": "Leggings",
-  "item.examplemod.last_chance.boots.applies_to": "Boots",
-  "item.examplemod.last_chance.ingredients": "Netherite Ingot",
-  "item.examplemod.last_chance.upgrade_description": "Last Chance Armor",
-  "item.examplemod.last_chance.base_slot_description": "Armor to upgrade",
-  "item.examplemod.last_chance.addition_slot_description": "Netherite Ingot",
   "item.examplemod.full_moon_calendar": "Full Moon Calendar",
   "tooltip.examplemod.full_moon_calendar.description": "Shows the number of in-game days until AvatarMod’s next full-moon night.",
   "tooltip.examplemod.full_moon_calendar.requires_avatar": "Avatar: Bending Arts is required for the lunar calculation.",
@@ -113,5 +101,7 @@
   "tooltip.examplemod.full_moon_calendar.days.few": "Until the next full moon: %s in-game days.",
   "tooltip.examplemod.full_moon_calendar.days.many": "Until the next full moon: %s in-game days.",
   "item.examplemod.air_nomad_blueprint": "Air Nomad Blueprint",
-  "item.examplemod.aero_core": "Aero Core"
+  "item.examplemod.aero_core": "Aero Core",
+  "tooltip.examplemod.last_chance.spire_template": "Spire trim: Last Chance works only with a full 4/4 armor set.",
+  "tooltip.examplemod.last_chance.armor": "Last Chance works only with 4/4 armor pieces trimmed with Spire."
 }

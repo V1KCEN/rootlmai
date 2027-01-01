@@ -39,7 +39,7 @@
     "ItemStackGentleBarMixin",
     "LivingEntityTotemMixin",
     "DisableVanillaElytraMixin",
-    "structure.EndCityShipRewardMixin"
+    "LastChanceSpireTrimMixin"
   ],
   "client": [
     "CreativeLimitPickBlockMixin",
