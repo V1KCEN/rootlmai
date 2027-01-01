@@ -1,56 +1,59 @@
 package com.example.examplemod.mixin.structure;
 
-import com.example.examplemod.StructureTemplateEntityAccess;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.util.RandomSource;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Locale;
-
 /**
- * Replaces the Elytra in the End City ship's stored item-frame NBT before the
- * structure template places any of its entities.
+ * Replaces the vanilla End City "Elytra" data-marker reward.
+ *
+ * In 1.21.1 EndCityPiece handles the "Elytra" marker directly and creates
+ * the item frame itself. The template's entity NBT list is not the source
+ * of this reward.
  */
-@Mixin(TemplateStructurePiece.class)
+@Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityShipRewardMixin {
-    @Shadow @Final protected String templateName;
-    @Shadow protected StructureTemplate template;
 
-    @Inject(method = "postProcess", at = @At("HEAD"), require = 1)
-    private void rootimpact$replaceShipTemplateReward(
-            net.minecraft.world.level.WorldGenLevel level,
-            net.minecraft.world.level.StructureManager structureManager,
-            net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
-            net.minecraft.util.RandomSource random,
-            net.minecraft.world.level.levelgen.structure.BoundingBox chunkBox,
-            net.minecraft.world.level.ChunkPos chunkPos,
-            BlockPos pivot,
+    @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true, require = 1)
+    private void rootimpact$replaceElytraDataMarker(
+            String name,
+            BlockPos pos,
+            ServerLevelAccessor level,
+            RandomSource random,
+            BoundingBox box,
             CallbackInfo ci
     ) {
-        if (!EndCityPieces.EndCityPiece.class.isInstance(this)) return;
-        if (!rootimpact$isShipTemplate(this.templateName)) return;
-        if (this.template == null) return;
+        if (name == null || !name.startsWith("Elytra")) {
+            return;
+        }
 
-        ((StructureTemplateEntityAccess) (Object) this.template)
-                .rootimpact$replaceShipElytraWithSpire();
-    }
+        // Match the vanilla handler's position checks.
+        if (!box.isInside(pos) || !Level.isInSpawnableBounds(pos)) {
+            return;
+        }
 
-    @Unique
-    private static boolean rootimpact$isShipTemplate(String name) {
-        if (name == null || name.isBlank()) return false;
-        String normalized = name.toLowerCase(Locale.ROOT).replace('\\', '/');
-        int slash = normalized.lastIndexOf('/');
-        String leaf = normalized.substring(slash + 1);
-        int namespace = leaf.lastIndexOf(':');
-        if (namespace >= 0) leaf = leaf.substring(namespace + 1);
-        return "ship".equals(leaf);
+        // Preserve the exact vanilla item-frame position and facing.
+        Direction facing = ((TemplateStructurePiece) (Object) this)
+                .getRotation()
+                .rotate(Direction.SOUTH);
+
+        ItemFrame frame = new ItemFrame(level.getLevel(), pos, facing);
+        frame.setItem(new ItemStack(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE), false);
+        level.addFreshEntity(frame);
+
+        // Do not let vanilla create a second frame containing an Elytra.
+        ci.cancel();
     }
 }

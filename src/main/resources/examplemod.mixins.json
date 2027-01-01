@@ -39,7 +39,6 @@
     "ItemStackGentleBarMixin",
     "LivingEntityTotemMixin",
     "LastChanceSpireTrimMixin",
-    "structure.StructureTemplateEntityListMixin",
     "structure.EndCityShipRewardMixin"
   ],
   "client": [
