@@ -6,9 +6,11 @@ Minecraft 1.21.1 / NeoForge 21.1.x / Java 21.
 
 ### End City rewards and vanilla Spire trim
 
-- End City ship item frames are vanilla again: the Elytra remains in its original frame.
-- The previous `EndCityShipRewardMixin` override has been removed from the common mixin list and deleted.
-- No End City chest loot table is replaced or modified. The vanilla Spire Armor Trim Smithing Template remains obtainable from End City loot chests.
+- End City ship item frames are modified only during new structure generation: the vanilla Elytra stack in the original ship frame is replaced with one vanilla Spire Armor Trim Smithing Template.
+- The original ItemFrame entity, position, and rotation are preserved.
+- The existing global loot modifier now removes Spire Armor Trim and Elytra only when the root table ID is `minecraft:chests/end_city_treasure`. Other loot tables are unaffected.
+- Vanilla Elytra flight is fully restored: the dedicated Elytra-blocking mixin is no longer registered and its source file is deleted.
+- Spire is no longer a normal End City chest reward; its guaranteed End City acquisition point is the ship's original Elytra frame.
 - The four custom Last Chance template items, their custom smithing recipes, their item models, and their custom recipe serializer have been removed.
 - The vanilla `minecraft:spire_armor_trim_smithing_template` is now the sole Last Chance marker source.
 
@@ -39,7 +41,7 @@ Minecraft 1.21.1 / NeoForge 21.1.x / Java 21.
 
 ### Other mechanics retained
 
-- `DisableVanillaElytraMixin` remains registered and still disables vanilla Elytra flight specifically; it does not globally clear fall-flying state.
+- Vanilla Elytra flight is restored to Minecraft defaults. No fall-flying or Elytra methods are intercepted.
 - Optional Air Bison natural-spawn restriction remains unchanged.
 - Limited Lives, Ghost and vanilla Totem handling are not changed by this update.
 
@@ -79,3 +81,12 @@ Deleted:
 ## Existing worlds
 
 No world migration or chunk scan is performed. Existing generated End City ships are left as-is; newly generated ships also retain their vanilla Elytra frames because the override has been removed.
+
+
+## Follow-up correction — End City reward placement and vanilla Elytra flight
+
+- `EndCityShipRewardMixin` is registered again. During generation of an `EndCityPiece` whose template name is exactly `ship`, it searches only the current structure-generation chunk box and changes the Elytra stack in the existing ItemFrame to `minecraft:spire_armor_trim_smithing_template`.
+- The End City reward is guaranteed in that original ship frame (one item), rather than randomly choosing a custom item.
+- `RestrictLootModifier` filters `minecraft:spire_armor_trim_smithing_template` and `minecraft:elytra` only from the `minecraft:chests/end_city_treasure` loot-table result. Other End City chest rewards and unrelated loot tables remain untouched.
+- `DisableVanillaElytraMixin` is removed from `examplemod.mixins.json` and its source file is deleted. Vanilla Elytra flight is therefore restored.
+- Existing already-generated End City ships and chests are not scanned or modified. The ship-frame replacement and chest-loot filter apply on newly generated structures / newly rolled loot after this mod update.
