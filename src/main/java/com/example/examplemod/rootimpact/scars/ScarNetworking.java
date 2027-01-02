@@ -3,7 +3,7 @@ package com.example.examplemod.rootimpact.scars;
 import com.example.examplemod.ExampleMod;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.DistExecutor;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,11 +26,13 @@ public final class ScarNetworking {
                 .playToServer(ScarSavePayload.TYPE, ScarSavePayload.CODEC,
                         (payload, context) -> context.enqueueWork(() -> saveAtlas(payload, (ServerPlayer) context.player())))
                 .playToClient(ScarOpenPayload.TYPE, ScarOpenPayload.CODEC,
-                        (payload, context) -> context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
-                                Dist.CLIENT, () -> () -> ScarClientNetworking.openEditor())))
+                        (payload, context) -> context.enqueueWork(() -> {
+                            if (FMLEnvironment.dist == Dist.CLIENT) ScarClientNetworking.openEditor();
+                        }))
                 .playToClient(ScarSyncPayload.TYPE, ScarSyncPayload.CODEC,
-                        (payload, context) -> context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
-                                Dist.CLIENT, () -> () -> ScarClientNetworking.receiveAtlas(payload))));
+                        (payload, context) -> context.enqueueWork(() -> {
+                            if (FMLEnvironment.dist == Dist.CLIENT) ScarClientNetworking.receiveAtlas(payload);
+                        }));
     }
 
     private static boolean isOperator(ServerPlayer player) {
