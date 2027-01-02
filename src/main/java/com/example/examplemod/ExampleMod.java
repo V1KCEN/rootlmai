@@ -68,6 +68,8 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new TagRiHandler());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.structure.EndCityShipRewardHandler());
         NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.sigil.SigilCommands.Events());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.scars.ScarCommands.Events());
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.scars.ScarNetworking.Events());
         NeoForge.EVENT_BUS.register(new EvokerTotemDropHandler());
 
         RepairCountComponent.register(modEventBus);

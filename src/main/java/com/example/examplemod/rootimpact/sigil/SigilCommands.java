@@ -69,7 +69,6 @@ public final class SigilCommands {
             ItemEntity display = new ItemEntity(level,
                     pos.getX() + 0.5, pos.getY() + 1.18, pos.getZ() + 0.5, stack);
             display.setDefaultPickUpDelay();
-            display.setNeverDespawn();
             if (!level.addFreshEntity(display)) {
                 display.discard();
                 source.sendFailure(Component.literal("Не удалось создать сигил на пьедестале."));

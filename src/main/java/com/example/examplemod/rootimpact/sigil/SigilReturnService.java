@@ -48,7 +48,6 @@ public final class SigilReturnService {
                 pedestalPos.getZ() + 0.5,
                 originalStack.copy());
         returned.setDefaultPickUpDelay();
-        returned.setNeverDespawn();
 
         if (!destination.addFreshEntity(returned)) {
             returned.discard();

@@ -1,6 +1,8 @@
 {
   "item.examplemod.rotten_food": "Гниль",
   "block.examplemod.shattered_bedrock": "Раздробленный Бедрок",
+  "block.examplemod.sigil_pedestal": "Пьедестал сигила",
+  "item.examplemod.sigil_pedestal": "Пьедестал сигила",
   "item.examplemod.corrosion_ointment": "Коррозионная мазь",
   "examplemod.configuration.title": "Root Impact",
   "examplemod.configuration.section.examplemod-server.toml": "Root Impact — сервер",

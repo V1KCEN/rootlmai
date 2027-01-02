@@ -1,6 +1,8 @@
 {
   "item.examplemod.rotten_food": "Rotten Food",
   "block.examplemod.shattered_bedrock": "Shattered Bedrock",
+  "block.examplemod.sigil_pedestal": "Sigil Pedestal",
+  "item.examplemod.sigil_pedestal": "Sigil Pedestal",
   "item.examplemod.corrosion_ointment": "Corrosion Ointment",
   "examplemod.configuration.title": "Root Impact",
   "examplemod.configuration.section.examplemod-server.toml": "Root Impact - server",
