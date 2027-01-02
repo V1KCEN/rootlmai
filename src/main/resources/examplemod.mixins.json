@@ -43,6 +43,7 @@
     "structure.EndCityShipRewardMixin"
   ],
   "client": [
+    "client.LivingEntityRendererScarAccessor",
     "client.ScarPlayerRendererMixin",
     "CreativeLimitPickBlockMixin",
     "CreativeLimitCreativeGuiMixin",

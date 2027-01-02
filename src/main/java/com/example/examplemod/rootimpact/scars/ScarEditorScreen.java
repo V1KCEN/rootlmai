@@ -115,7 +115,7 @@ public final class ScarEditorScreen extends Screen {
         this.nickname.setValue(playerName);
         this.pixels = Arrays.copyOf(atlas, atlas.length);
         ScarClientData.update(playerName, this.pixels);
-        this.status = "Данные загружены: " + playerName + ". Рисуйте по UV-карте или на предпросмотре.";
+        this.status = "Данные загружены: " + playerName + ". Рисуйте по UV-карте — 3D-предпросмотр обновляется сразу.";
     }
 
     private void saveAtlas() {
@@ -270,7 +270,7 @@ public final class ScarEditorScreen extends Screen {
         graphics.fill(this.canvasX - 1, this.canvasY - 1, this.canvasX, this.canvasY + atlasSize + 1, 0xFFFFFFFF);
         graphics.fill(this.canvasX + atlasSize, this.canvasY - 1, this.canvasX + atlasSize + 1, this.canvasY + atlasSize + 1, 0xFFFFFFFF);
 
-        graphics.drawString(this.font, "ЛКМ — рисовать; ПКМ — стирать. Красите UV-атлас, результат виден на 3D-модели.", this.canvasX, this.canvasY + atlasSize + 8, 0xC8C8C8, false);
+        graphics.drawString(this.font, "ЛКМ — рисовать; ПКМ — стирать. UV-карта точно соответствует частям модели.", this.canvasX, this.canvasY + atlasSize + 8, 0xC8C8C8, false);
         graphics.drawString(this.font, this.status, 22, this.height - 54, 0xE0E0E0, false);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
