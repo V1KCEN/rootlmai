@@ -165,7 +165,7 @@ Only newly generated End City ship structures receive the replacement item. Exis
 
 The earlier post-processing implementation described above was incorrect for the required replacement: it queried the generated world for an already-created Elytra frame and selected a random Last Chance template. This did not reliably intercept the frame creation path and did not match the requested reward.
 
-The implementation has been replaced in commit `035ecfa7583e9ba64eaa666713f3860f24a44761`:
+The implementation has been replaced in commits `035ecfa7583e9ba64eaa666713f3860f24a44761` and `e543633daf7c7feacb760a3dc8a04aefc7324c16` (latest):
 
 - `EndCityShipRewardMixin` now targets `EndCityPieces.EndCityPiece` directly.
 - It injects at the HEAD of `handleDataMarker`, the exact vanilla method that handles the ship's `Elytra` data marker and creates the item frame.
