@@ -79,25 +79,16 @@ public final class ScarNetworking {
 
             for (ServerPlayer online : joining.getServer().getPlayerList().getPlayers()) {
                 byte[] atlas = data.getAtlas(online.getGameProfile().getName());
-                if (containsPaint(atlas)) {
-                    PacketDistributor.sendToPlayer(joining, new ScarSyncPayload(online.getGameProfile().getName(), atlas));
-                }
+                // Always send even an empty atlas so a client changing servers cannot retain stale scars.
+                PacketDistributor.sendToPlayer(joining, new ScarSyncPayload(online.getGameProfile().getName(), atlas));
             }
 
             byte[] newPlayerAtlas = data.getAtlas(joining.getGameProfile().getName());
-            if (containsPaint(newPlayerAtlas)) {
-                ScarSyncPayload update = new ScarSyncPayload(joining.getGameProfile().getName(), newPlayerAtlas);
-                for (ServerPlayer viewer : joining.getServer().getPlayerList().getPlayers()) {
-                    if (viewer != joining) PacketDistributor.sendToPlayer(viewer, update);
-                }
+            ScarSyncPayload update = new ScarSyncPayload(joining.getGameProfile().getName(), newPlayerAtlas);
+            for (ServerPlayer viewer : joining.getServer().getPlayerList().getPlayers()) {
+                if (viewer != joining) PacketDistributor.sendToPlayer(viewer, update);
             }
         }
     }
 
-    private static boolean containsPaint(byte[] atlas) {
-        for (int i = 3; i < atlas.length; i += ScarData.BYTES_PER_PIXEL) {
-            if ((atlas[i] & 0xFF) != 0) return true;
-        }
-        return false;
-    }
 }
