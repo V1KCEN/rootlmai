@@ -36,7 +36,7 @@ public abstract class EndCityShipRewardMixin {
         Direction facing = this.placeSettings.getRotation().rotate(Direction.SOUTH);
         ItemFrame frame = new ItemFrame(level.getLevel(), pos, facing);
         frame.setItem(new ItemStack(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE), false);
-        level.addFreshEntity(frame);
+        level.getLevel().addFreshEntity(frame);
 
         // Vanilla's handler would create an Elytra frame for this same marker.
         ci.cancel();
