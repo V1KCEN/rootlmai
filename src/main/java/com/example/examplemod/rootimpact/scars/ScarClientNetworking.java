@@ -1,13 +1,8 @@
 package com.example.examplemod.rootimpact.scars;
 
-import com.example.examplemod.ExampleMod;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
-/** Client-only handlers are isolated from dedicated-server class loading. */
-@EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
+/** Client-side callbacks invoked by ScarNetworking's registered payload handlers. */
 public final class ScarClientNetworking {
     private ScarClientNetworking() {}
 
