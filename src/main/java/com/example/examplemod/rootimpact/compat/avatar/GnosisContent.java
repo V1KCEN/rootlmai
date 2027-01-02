@@ -18,10 +18,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
 
 /**
- * Предмет «Гнозис»: хранит реальный сериализованный идентификатор элемента Avatar Bending Arts
- * (компонент {@code gnosis_element}, формат {@code namespace:path}); элемент НЕ определяется по названию или описанию.
- * Предмет регистрируется всегда (он безвреден без Avatar), но выдаёт доступ только при установленном Avatar.
- * Рецептов, лута и способов добычи нет; выдаётся командой администратора {@code /avatarri gnosis}.
+ * Предмет «Гнозис»: хранит сериализованный идентификатор элемента Avatar Bending Arts.
+ * Пять экземпляров, выданных монолитами, дополнительно помечены компонентом gnosis_sigil.
  */
 public final class GnosisContent {
 
@@ -33,8 +31,13 @@ public final class GnosisContent {
             COMPONENTS.registerComponentType("gnosis_element",
                     builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
 
+    /** True only for the unique world sigils, not for admin-issued test Gnosis. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> IS_SIGIL =
+            COMPONENTS.registerComponentType("gnosis_sigil",
+                    builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     public static final DeferredItem<Item> GNOSIS = ITEMS.registerItem(
-            "gnosis", GnosisItem::new, new Item.Properties().stacksTo(1));
+            "gnosis", GnosisItem::new, new Item.Properties().stacksTo(1).fireResistant());
 
     private GnosisContent() {
     }
@@ -44,11 +47,30 @@ public final class GnosisContent {
         ITEMS.register(modEventBus);
     }
 
-    /** Предмет «Гнозис» с указанным элементом. */
+    /** Обычный Гнозис для административной выдачи и тестирования. */
     public static ItemStack create(ResourceLocation elementId) {
         ItemStack stack = new ItemStack(GNOSIS.get());
         stack.set(ELEMENT.get(), elementId);
         return stack;
+    }
+
+    /** Уникальный сигил, который возвращается к настроенному пьедесталу при падении в Бездну. */
+    public static ItemStack createSigil(ResourceLocation elementId) {
+        ItemStack stack = create(elementId);
+        stack.set(IS_SIGIL.get(), true);
+        return stack;
+    }
+
+    public static boolean isBoundSigil(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(GNOSIS.get()) && stack.getOrDefault(IS_SIGIL.get(), false);
+    }
+
+    public static boolean isSupportedSigilElement(ResourceLocation id) {
+        if (id == null || !AvatarCompat.MOD_ID.equals(id.getNamespace())) return false;
+        return switch (id.getPath()) {
+            case "air", "fire", "earth", "water", "energybending" -> true;
+            default -> false;
+        };
     }
 
     /** Значение предиката модели {@code examplemod:element}; 0 — неизвестный элемент. */
@@ -81,6 +103,11 @@ public final class GnosisContent {
             ResourceLocation id = stack.get(ELEMENT.get());
             return id == null ? super.getName(stack)
                     : Component.translatable(this.getDescriptionId()).append(": " + id);
+        }
+
+        @Override
+        public boolean isFoil(ItemStack stack) {
+            return isBoundSigil(stack) || super.isFoil(stack);
         }
 
         @Override

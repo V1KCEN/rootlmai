@@ -39,6 +39,7 @@
     "ItemStackGentleBarMixin",
     "LivingEntityTotemMixin",
     "DisableVanillaElytraMixin",
+    "sigil.SigilItemEntityMixin",
     "structure.EndCityShipRewardMixin"
   ],
   "client": [

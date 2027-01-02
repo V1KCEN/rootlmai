@@ -20,9 +20,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Новые блоки и предметы ROOT IMPACT: Shattered Bedrock и Corrosion Ointment.
- * Никаких рецептов, лута и способов добычи у них нет (кроме выпадения Shattered Bedrock при добыче
- * незеритовой киркой — см. data/examplemod/loot_table/blocks/shattered_bedrock.json).
+ * Новые блоки и предметы ROOT IMPACT: Shattered Bedrock, Corrosion Ointment и пьедестал сигила.
  */
 public final class ModContent {
 
@@ -31,10 +29,22 @@ public final class ModContent {
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, ExampleMod.MODID);
 
-    /**
-     * Раздробленный Бедрок: полный блок, прочность 70, взрывоустойчивость 1200 (не «неразрушаемый»),
-     * не светится, не падает, не двигается поршнями. Дроп — только с незеритовой кирки (loot table).
-     */
+    /** Пьедестал возврата сигила. Сам Гнозис лежит над ним как вращающийся предмет ItemEntity. */
+    public static final DeferredBlock<Block> SIGIL_PEDESTAL = BLOCKS.registerBlock(
+            "sigil_pedestal",
+            Block::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 1200.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .lightLevel(state -> 3)
+                    .pushReaction(PushReaction.BLOCK)
+    );
+
+    public static final DeferredItem<BlockItem> SIGIL_PEDESTAL_ITEM =
+            ITEMS.registerSimpleBlockItem("sigil_pedestal", SIGIL_PEDESTAL);
+
+    /** Раздробленный Бедрок: прочность 70, взрывоустойчивость 1200. */
     public static final DeferredBlock<Block> SHATTERED_BEDROCK = BLOCKS.registerBlock(
             "shattered_bedrock",
             Block::new,
@@ -56,23 +66,18 @@ public final class ModContent {
             new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)
     );
 
-    /** Порошок следопыта: проявляет недавние следы игроков. */
-    public static final DeferredItem<Item> TRACKER_POWDER = ITEMS.registerItem(
-            "tracker_powder", TrackerPowderItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> TRACKER_POWDER =
+            ITEMS.registerItem("tracker_powder", TrackerPowderItem::new, new Item.Properties().stacksTo(16));
 
-    /** Порошок-проявитель: история взаимодействий с блоком. */
-    public static final DeferredItem<Item> FINGERPRINT_POWDER = ITEMS.registerItem(
-            "fingerprint_powder", FingerprintPowderItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> FINGERPRINT_POWDER =
+            ITEMS.registerItem("fingerprint_powder", FingerprintPowderItem::new, new Item.Properties().stacksTo(16));
 
-    /** Порошок разоблачения: бросаемый предмет. */
-    public static final DeferredItem<Item> REVELATION_POWDER = ITEMS.registerItem(
-            "revelation_powder", RevelationPowderItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> REVELATION_POWDER =
+            ITEMS.registerItem("revelation_powder", RevelationPowderItem::new, new Item.Properties().stacksTo(16));
 
-    /** Календарь полнолуний: показывает прогноз на основе времени текущего мира и AvatarMod. */
     public static final DeferredItem<Item> FULL_MOON_CALENDAR = ITEMS.registerItem(
             "full_moon_calendar", FullMoonCalendarItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    /** Снаряд брошенного порошка разоблачения. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<EntityType<?>, EntityType<RevelationPowderEntity>> REVELATION_POWDER_ENTITY =
             ENTITIES.register("revelation_powder", () -> EntityType.Builder.<RevelationPowderEntity>of(RevelationPowderEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
@@ -83,7 +88,6 @@ public final class ModContent {
     private ModContent() {
     }
 
-    /** Три порошка показываются во вкладке «Инструменты и утилиты». Мазь и Раздробленный Бедрок во вкладки не добавляются. */
     public static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(TRACKER_POWDER.get());
@@ -93,7 +97,6 @@ public final class ModContent {
         }
     }
 
-    /** Регистрирует блоки и предметы на шине мода. Вызывается из конструктора {@link ExampleMod}. */
     public static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
