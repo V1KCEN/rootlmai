@@ -21,6 +21,9 @@ public final class TagRiTags {
     /** Тег: предмет выпадает из инвентаря при смерти владельца */
     public static final String DEATHDROP = "deathdrop";
 
+    /** Предмет выпадает при переходе владельца в состояние призрака. */
+    public static final String GHOSTDROP = "ghostdrop";
+
     /** Тег: пока предмет в инвентаре, владелец находится в ограниченном креативе */
     public static final String CREATIVE = "creative";
 
@@ -69,6 +72,12 @@ public final class TagRiTags {
     /** Описание тега {@link #DEATHDROP} */
     public static final Component LORE_DEATHDROP = lore("Не уйдёт с владельцем");
 
+    /** «Погребальный залог»: предмет останется в мире, когда владелец станет призраком. */
+    public static final Component LORE_GHOSTDROP = Component.literal("\u2726 ").withStyle(ChatFormatting.DARK_PURPLE)
+            .append(Component.literal("Погребальный залог").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
+            .append(Component.literal(" — останется в мире, когда владелец станет призраком")
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+
     /** Описание тега {@link #CREATIVE} */
     public static final Component LORE_CREATIVE = lore("Дарует ограниченный креатив");
 
@@ -91,6 +100,7 @@ public final class TagRiTags {
     public static Component loreForTag(String tag) {
         return switch (tag) {
             case DEATHDROP -> LORE_DEATHDROP;
+            case GHOSTDROP -> LORE_GHOSTDROP;
             case CREATIVE -> LORE_CREATIVE;
             case DEATHWEAR_5 -> LORE_DEATHWEAR_5;
             case DEATHWEAR_3 -> LORE_DEATHWEAR_3;

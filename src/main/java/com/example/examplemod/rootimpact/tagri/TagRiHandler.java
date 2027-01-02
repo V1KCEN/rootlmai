@@ -113,6 +113,30 @@ public class TagRiHandler {
         return dropped;
     }
 
+    /**
+     * Выпускает все предметы с тегом {@code ghostdrop} из инвентаря в момент перехода игрока в призрака.
+     * В отличие от {@code deathdrop}, обычная смерть не вызывает это поведение.
+     */
+    public static boolean dropGhostdropItems(ServerPlayer player) {
+        var inventory = player.getInventory();
+        boolean dropped = false;
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+
+            TagRiComponent component = stack.get(TagRiComponent.TAG_RI.get());
+            if (component == null || !component.hasTag(TagRiTags.GHOSTDROP)) continue;
+
+            player.drop(stack.copy(), false);
+            inventory.setItem(i, ItemStack.EMPTY);
+            dropped = true;
+        }
+
+        if (dropped) player.inventoryMenu.broadcastChanges();
+        return dropped;
+    }
+
     /** Потеря прочности предмета с тегом {@code deathwear} за одну смерть (единиц прочности). */
     public static final int DEATH_WEAR_DAMAGE = 1;
 
@@ -171,6 +195,9 @@ public class TagRiHandler {
 
         if (tags.contains(TagRiTags.DEATHDROP)) {
             tooltip.add(TagRiTags.LORE_DEATHDROP);
+        }
+        if (tags.contains(TagRiTags.GHOSTDROP)) {
+            tooltip.add(TagRiTags.LORE_GHOSTDROP);
         }
         if (tags.contains(TagRiTags.CREATIVE)) {
             tooltip.add(TagRiTags.LORE_CREATIVE);

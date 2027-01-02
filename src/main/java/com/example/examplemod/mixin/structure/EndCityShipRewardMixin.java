@@ -1,44 +1,29 @@
 package com.example.examplemod.mixin.structure;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemLike;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
-import net.minecraft.util.RandomSource;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /**
- * Replaces the End City ship's Elytra data marker at the exact point where vanilla
- * creates its item frame. This avoids querying entities during structure generation,
- * when newly spawned entities may not yet be visible through the world query.
+ * Replaces the Elytra item passed to the vanilla End City ship item frame.
+ * The vanilla marker handler still creates the frame and applies its exact position and rotation;
+ * this hook changes only the item argument, avoiding a second frame or a parallel spawn path.
  */
 @Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityShipRewardMixin {
-    @Shadow protected StructurePlaceSettings placeSettings;
 
-    @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true)
-    private void rootimpact$replaceShipElytraMarker(String name, BlockPos pos,
-                                                     ServerLevelAccessor level, RandomSource random,
-                                                     BoundingBox box, CallbackInfo ci) {
-        if (!name.startsWith("Elytra")) return;
-        if (!box.isInside(pos) || !Level.isInSpawnableBounds(pos)) return;
-
-        Direction facing = this.placeSettings.getRotation().rotate(Direction.SOUTH);
-        ItemFrame frame = new ItemFrame(level.getLevel(), pos, facing);
-        frame.setItem(new ItemStack(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE), false);
-        level.getLevel().addFreshEntity(frame);
-
-        // Vanilla's handler would create an Elytra frame for this same marker.
-        ci.cancel();
+    @ModifyArg(
+            method = "handleDataMarker",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/ItemStack;<init>(Lnet/minecraft/world/level/ItemLike;)V"
+            ),
+            index = 0
+    )
+    private ItemLike rootimpact$replaceShipElytra(ItemLike item) {
+        return item == Items.ELYTRA ? Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE : item;
     }
 }

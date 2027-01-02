@@ -62,6 +62,10 @@ public final class LivesService {
         MinecraftServer server = player.getServer();
         LivesState state = LivesState.get();
 
+        // «Погребальный залог» срабатывает только при фактическом переходе в призрака,
+        // независимо от настройки временного изъятия остального инвентаря.
+        TagRiHandler.dropGhostdropItems(player);
+
         List<LivesState.StashedItem> stash = new ArrayList<>();
         if (RootImpactConfig.LIVES_GHOST_STASH_INVENTORY.get()) {
             // 1) Deathdrop: выпадает один раз по существующим правилам и удаляется из инвентаря —

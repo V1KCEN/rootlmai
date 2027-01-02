@@ -46,6 +46,7 @@
   "examplemod.configuration.mineralDeathDropPercent": "Mineral drop on death: percent",
   "key.examplemod.switch_profile": "Switch key profile",
   "key.categories.examplemod": "Root Impact",
+  "tag.examplemod.ghostdrop": "Last Farewell",
   "item.examplemod.gnosis": "Gnosis",
   "tooltip.examplemod.gnosis": "Grants access to its element while carried in your inventory (not armor or containers)",
   "koh.examplemod.intro": "Another mortal? I am Koh, the Stealer of Faces. Show me no emotion, and I may spare you... If you have overcome Death to reach me, you must have had a good reason. So tell me: do you seek answers to your questions, or do you wish to fight me? I am waiting.",

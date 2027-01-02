@@ -108,6 +108,9 @@ public class ExampleMod {
         NeoForge.EVENT_BUS.register(new TagRiHandler());
         LOGGER.info("Root Impact: TagRiHandler зарегистрирован.");
 
+        // Страховка End City: заменяет Elytra на Spire и у уже сохранённых кораблей при загрузке рамки.
+        NeoForge.EVENT_BUS.register(new com.example.examplemod.rootimpact.structure.EndCityShipRewardHandler());
+
         LOGGER.info("Root Impact: регистрация EvokerTotemDropHandler...");
         NeoForge.EVENT_BUS.register(new EvokerTotemDropHandler());
         LOGGER.info("Root Impact: EvokerTotemDropHandler зарегистрирован.");

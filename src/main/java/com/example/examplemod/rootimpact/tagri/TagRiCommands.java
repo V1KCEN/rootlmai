@@ -17,7 +17,8 @@ import java.util.Set;
 /**
  * Команды системы тегов предметов {@code /tagri} (только для операторов, уровень прав 2).
  * <pre>
- * /tagri deathdrop — пометить предмет в основной руке тегом «Выпадет при смерти»
+ * /tagri deathdrop — предмет выпадет при любой смерти владельца
+ * /tagri ghostdrop — предмет выпадет только при переходе владельца в состояние призрака
  * /tagri creative — пока предмет в инвентаре (основные слоты, броня, вторая рука), владелец в ограниченном креативе;
  *                    потеря последнего такого предмета возвращает исходный режим игры
  * /tagri deathwear5|deathwear3|deathwear1 — как gentle5/3/1 (запас срабатываний при уроне владельцу),
@@ -42,6 +43,8 @@ public final class TagRiCommands {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("deathdrop")
                         .executes(ctx -> applyTag(ctx, TagRiTags.DEATHDROP)))
+                .then(Commands.literal(TagRiTags.GHOSTDROP)
+                        .executes(ctx -> applyTag(ctx, TagRiTags.GHOSTDROP)))
                 .then(Commands.literal(TagRiTags.CREATIVE)
                         .executes(ctx -> applyTag(ctx, TagRiTags.CREATIVE)))
                 .then(Commands.literal(TagRiTags.DEATHWEAR_5)
