@@ -101,8 +101,9 @@ public final class GnosisContent {
         @Override
         public Component getName(ItemStack stack) {
             ResourceLocation id = stack.get(ELEMENT.get());
-            return id == null ? super.getName(stack)
-                    : Component.translatable(this.getDescriptionId()).append(": " + id);
+            if (id == null) return super.getName(stack);
+            return Component.translatable(this.getDescriptionId()).append(": ")
+                    .append(Component.translatable("element.examplemod." + id.getPath()));
         }
 
         @Override
@@ -113,6 +114,9 @@ public final class GnosisContent {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable("tooltip.examplemod.gnosis"));
+            if (isBoundSigil(stack)) {
+                tooltip.add(Component.translatable("tooltip.examplemod.gnosis.sigil"));
+            }
         }
     }
 }
