@@ -157,3 +157,20 @@ No Minecraft/NeoForge client or dedicated server was launched. Consequently, the
 ## Existing-world behavior
 
 Only newly generated End City ship structures receive the replacement item. Existing generated chunks and ships are left untouched. If migration is later requested, implement it as a bounded opt-in admin command over explicitly selected chunks/coordinates, not a global automatic scan.
+
+
+---
+
+## Superseding correction — End City ship reward (2027-01-02)
+
+The earlier post-processing implementation described above was incorrect for the required replacement: it queried the generated world for an already-created Elytra frame and selected a random Last Chance template. This did not reliably intercept the frame creation path and did not match the requested reward.
+
+The implementation has been replaced in commit `035ecfa7583e9ba64eaa666713f3860f24a44761`:
+
+- `EndCityShipRewardMixin` now targets `EndCityPieces.EndCityPiece` directly.
+- It injects at the HEAD of `handleDataMarker`, the exact vanilla method that handles the ship's `Elytra` data marker and creates the item frame.
+- For that marker, it creates one item frame at the original marker position, with the original template rotation, and places `Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE` in it.
+- It cancels vanilla handling of that marker, preventing the Elytra frame from being created.
+- The existing mixin registration name remains unchanged.
+
+This is a source-level correction only. A full Gradle build and in-game generation test have not yet been run; do not describe the fix as runtime-verified until a fresh End City ship is generated and inspected.
