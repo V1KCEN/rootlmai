@@ -32,12 +32,23 @@ public abstract class SigilItemEntityMixin {
         cir.setReturnValue(false);
     }
 
-    @Inject(method = "tick", at = @At("HEAD"))
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void rootimpact$preventSigilDespawn(CallbackInfo ci) {
         ItemEntity entity = (ItemEntity) (Object) this;
-        if (GnosisContent.isBoundSigil(entity.getItem())) {
-            // Vanilla increments age during tick. Resetting it first keeps the item alive indefinitely.
-            this.age = 0;
+        if (!GnosisContent.isBoundSigil(entity.getItem())) return;
+
+        // Prevent the normal 6000-tick item despawn timer.
+        this.age = 0;
+
+        // Some vanilla entity paths discard non-living entities below the world without calling hurt().
+        // Intercept the ItemEntity tick before that removal path can run.
+        if (!entity.level().isClientSide && entity.getY() < entity.level().getMinBuildHeight() - 64.0D) {
+            if (!SigilReturnService.returnToPedestal(entity)) {
+                // A missing anchor must never destroy the only copy. Keep it alive just above the void threshold.
+                entity.setPos(entity.getX(), entity.level().getMinBuildHeight() + 1.0D, entity.getZ());
+                entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
+            }
+            ci.cancel();
         }
     }
 }

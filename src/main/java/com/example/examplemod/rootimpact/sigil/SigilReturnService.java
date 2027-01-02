@@ -38,13 +38,16 @@ public final class SigilReturnService {
 
         BlockPos pedestalPos = anchor.position();
         destination.getChunkAt(pedestalPos);
-        if (!destination.getBlockState(pedestalPos).is(ModContent.SIGIL_PEDESTAL.get())) {
+        var pedestalState = destination.getBlockState(pedestalPos);
+        if (pedestalState.isAir()) {
             destination.setBlockAndUpdate(pedestalPos, ModContent.SIGIL_PEDESTAL.get().defaultBlockState());
         }
-
+        // Never overwrite a block placed at the configured coordinate after setup.
+        // If the pedestal was removed and the position occupied, the sigil rests above that block.
+        double displayY = pedestalPos.getY() + 1.18;
         ItemEntity returned = new ItemEntity(destination,
                 pedestalPos.getX() + 0.5,
-                pedestalPos.getY() + 1.18,
+                displayY,
                 pedestalPos.getZ() + 0.5,
                 originalStack.copy());
         returned.setDefaultPickUpDelay();
